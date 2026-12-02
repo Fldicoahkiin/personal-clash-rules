@@ -24,7 +24,7 @@ describe("DNS dependency boundary", () => {
     const domestic = ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"];
     const domesticReal = ["+.qq.com", "+.qpic.cn", "+.qlogo.cn", "+.gtimg.cn", "+.gtimg.com", "+.wechat.com", "+.icbc.com.cn", "+.icbc.com", "+.95588.com"];
     expect(config.dns["direct-nameserver"]).toEqual(domestic);
-    expect(config.dns["fake-ip-filter"]).toEqual(["*.lan", "*.local", "localhost", ...domesticReal, "+.tailscale.com", "+.tailscale.io"]);
+    expect(config.dns["fake-ip-filter"]).toEqual(["*.lan", "*.local", "localhost", ...domesticReal, "+.tailscale.com", "+.tailscale.io", "+.ts.net"]);
     // Tailscale gets real answers but keeps the proxied resolvers.
     expect(config.dns["nameserver-policy"]).toEqual(Object.fromEntries(domesticReal.map(domain => [domain, domestic])));
     expect(config.dns.fallback).toBeUndefined();

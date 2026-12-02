@@ -51,6 +51,7 @@ describe("createSingBoxProfile", () => {
         tag: "tun-in",
         auto_route: true,
         strict_route: true,
+        route_exclude_address: ["100.64.0.0/10", "fd7a:115c:a1e0::/48"],
       }),
     ]);
     expect(config.endpoints).toEqual([
