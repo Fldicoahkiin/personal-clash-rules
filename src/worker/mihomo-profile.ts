@@ -94,6 +94,8 @@ function profileBody(
     "unified-delay": true,
     "tcp-concurrent": true,
     dns,
+    // Only the tailnet exclusion: clients keep their own TUN switch, and Clash Party merges this list with its own.
+    tun: { "route-exclude-address": ["100.64.0.0/10", "fd7a:115c:a1e0::/48"] },
     ...(upstreamConfig?.hosts && (inheritedDns || dnsSettings.bootstrapMode === "upstream") ? { hosts: upstreamConfig.hosts } : {}),
     "profile-update-interval": updateIntervalHours,
     profile: {

@@ -16,7 +16,7 @@ describe("DNS dependency boundary", () => {
     expect(config["proxy-groups"].find((group: { name: string }) => group.name === "DNS-PROXY")).toMatchObject({ "empty-fallback": "REJECT", "include-all": true, "exclude-type": "direct|reject" });
     expect(config.ipv6).toBe(false);
     expect(config.dns.ipv6).toBe(false);
-    expect(config.tun).toBeUndefined();
+    expect(config.tun.enable).toBeUndefined();
     expect(config.sniffer).toBeUndefined();
   });
   it("sends only DIRECT connections and Tencent media lookups to domestic DoH", () => {

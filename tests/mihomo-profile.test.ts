@@ -20,6 +20,10 @@ describe("createMihomoProfile", () => {
     expect(JSON.stringify(groups)).not.toContain("🌐 全局");
     expect(groups.find((group: { name: string }) => group.name === "🧠 Claude").hidden).not.toBe(true);
   });
+  it("keeps the tailnet out of the TUN without turning the TUN on", () => {
+    const profile = parse(createMihomoProfile("proxies: [{name: JP-01, type: ss}]"));
+    expect(profile.tun).toEqual({ "route-exclude-address": ["100.64.0.0/10", "fd7a:115c:a1e0::/48"] });
+  });
   it("sends browser STUN out of the default exit and refuses it there instead of switching exits", () => {
     const profile = parse(createMihomoProfile("proxies: [{name: JP-01, type: ss}]"));
     const stun = profile.rules.filter((rule: string) => rule.includes("(DST-PORT,3478/5349/19302-19309)"));
@@ -192,7 +196,7 @@ proxies:
     const output = parse(createMihomoProfile("proxies: [{name: US, type: ss, server: proxy.example, port: 443, password: test, cipher: aes-128-gcm}]", "flacier", 6, "upstream", upstream));
     expect(output.dns).toEqual({ ...upstream.dns, ipv6: false });
     expect(output.ipv6).toBe(false);
-    expect(output.tun).toBeUndefined();
+    expect(output.tun.enable).toBeUndefined();
   });
 
   it("does not invent upstream DNS when the source provides none", () => {
