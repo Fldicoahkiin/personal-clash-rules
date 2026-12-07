@@ -2,7 +2,7 @@
 # Modified by Flacier (2026-10-19): only entries covered by china-domains are kept; no warranty.
 # Artifact license: GPL-3.0; source license: MetaCubeX/meta-rules-dat GPL-3.0. License text: /rules/licenses/MetaCubeX-GPL-3.0.txt
 # Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/geolocation-!cn.list
-# Source SHA-256: 0480bdb167bc95e8efaa04427d07ef6d1b3bafaad90bdf2bb6ae0c9a09e6d5d3
+# Source SHA-256: 9efb68b4794ac15d8b33493ccfce6a8ad2268224fbfa39f6257aa3b98d7ebc26
 DOMAIN,databank.worldbank.org
 DOMAIN,gitlab-assets.oss-cn-hongkong.aliyuncs.com
 DOMAIN,licdn.cn.cdn20.com
@@ -98,8 +98,8 @@ DOMAIN-SUFFIX,hp.com
 DOMAIN-SUFFIX,hpconnected.com
 DOMAIN-SUFFIX,hpstore-china.com
 DOMAIN-SUFFIX,hshsxkj.com
-DOMAIN-SUFFIX,xn--74q035i.xn--hxt814e
 DOMAIN-SUFFIX,huati.cc
+DOMAIN-SUFFIX,xn--74q035i.xn--hxt814e
 DOMAIN-SUFFIX,hummingbird.ms
 DOMAIN-SUFFIX,xn--2vxsp6vi4j.com
 DOMAIN-SUFFIX,icbcmoscow.ru
@@ -108,9 +108,9 @@ DOMAIN-SUFFIX,ieee.org
 DOMAIN-SUFFIX,igkbroker.com
 DOMAIN-SUFFIX,ilife.wang
 DOMAIN-SUFFIX,images-amazon.com
-DOMAIN-SUFFIX,xiaomiflash.com
 DOMAIN-SUFFIX,infoq.com
 DOMAIN-SUFFIX,inshotapp.com
+DOMAIN-SUFFIX,xiaomiflash.com
 DOMAIN-SUFFIX,iop.org
 DOMAIN-SUFFIX,ipad.wang
 DOMAIN-SUFFIX,iphone.wang
