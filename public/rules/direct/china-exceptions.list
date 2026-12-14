@@ -2,13 +2,14 @@
 # Modified by Flacier (2026-10-19): only entries covered by china-domains are kept; no warranty.
 # Artifact license: GPL-3.0; source license: MetaCubeX/meta-rules-dat GPL-3.0. License text: /rules/licenses/MetaCubeX-GPL-3.0.txt
 # Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/geolocation-!cn.list
-# Source SHA-256: 9efb68b4794ac15d8b33493ccfce6a8ad2268224fbfa39f6257aa3b98d7ebc26
+# Source SHA-256: abb7161fd4f15d547fa3babe546781afe82d55735df34166b356748fe8f40bc0
 DOMAIN,databank.worldbank.org
 DOMAIN,gitlab-assets.oss-cn-hongkong.aliyuncs.com
 DOMAIN,licdn.cn.cdn20.com
 DOMAIN,muse.jhu.edu
 DOMAIN,rsshub.henry.wang
 DOMAIN,scholar.google.cn
+DOMAIN,time.hko.hk
 DOMAIN-SUFFIX,1drv.ms
 DOMAIN-SUFFIX,265.com
 DOMAIN-SUFFIX,91cy.app
@@ -109,8 +110,8 @@ DOMAIN-SUFFIX,igkbroker.com
 DOMAIN-SUFFIX,ilife.wang
 DOMAIN-SUFFIX,images-amazon.com
 DOMAIN-SUFFIX,infoq.com
-DOMAIN-SUFFIX,inshotapp.com
 DOMAIN-SUFFIX,xiaomiflash.com
+DOMAIN-SUFFIX,inshotapp.com
 DOMAIN-SUFFIX,iop.org
 DOMAIN-SUFFIX,ipad.wang
 DOMAIN-SUFFIX,iphone.wang
@@ -174,6 +175,8 @@ DOMAIN-SUFFIX,prts.plus
 DOMAIN-SUFFIX,qiao-cn.com
 DOMAIN-SUFFIX,qoder.com
 DOMAIN-SUFFIX,quantil.com
+DOMAIN-SUFFIX,qwen.ai
+DOMAIN-SUFFIX,qwenlm.ai
 DOMAIN-SUFFIX,webofknowledge.com
 DOMAIN-SUFFIX,rarbg.to
 DOMAIN-SUFFIX,rsc.org

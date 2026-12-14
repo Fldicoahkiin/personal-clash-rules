@@ -5,6 +5,7 @@ domain_set:
   - muse.jhu.edu
   - rsshub.henry.wang
   - scholar.google.cn
+  - time.hko.hk
 domain_suffix_set:
   - 1drv.ms
   - 265.com
@@ -106,8 +107,8 @@ domain_suffix_set:
   - ilife.wang
   - images-amazon.com
   - infoq.com
-  - inshotapp.com
   - xiaomiflash.com
+  - inshotapp.com
   - iop.org
   - ipad.wang
   - iphone.wang
@@ -171,6 +172,8 @@ domain_suffix_set:
   - qiao-cn.com
   - qoder.com
   - quantil.com
+  - qwen.ai
+  - qwenlm.ai
   - webofknowledge.com
   - rarbg.to
   - rsc.org

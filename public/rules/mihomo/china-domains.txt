@@ -6,7 +6,7 @@
 # Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/cn.list
 # Source SHA-256: 64d115b13c843307c2fc29378972cc1be7950ce5cde85e46d7cd4c6be75abacd
 # Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/geolocation-cn.list
-# Source SHA-256: 1ff32cbc047280726cd08d324bd625ee3b9951a1184a3b05a55c5b789d2c0cfd
+# Source SHA-256: 99ffe4a4e8241481daf2158987fd4cac24bb0dfe7d8a2c506775b67069c40148
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/xiaohongshu
 # Source SHA-256: c02829a3660e6ddcc24e53a86b33735accf42613d493757564b59d217a06065d
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/askdiandian
@@ -24,9 +24,9 @@
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/jd
 # Source SHA-256: 03a48dfe95eb53ea210f3edf629b2f0f711c535177cc92f7fb4521b97e84aee3
 # Omitted 3 DOMAIN-REGEX rules for the shared mobile/domain format:
+# DOMAIN-REGEX,^.+-mihayo\.akamaized\.net$
 # DOMAIN-REGEX,.+\.awsdns-cn-[0-9][0-9]\.(biz|com|net|top)$
 # DOMAIN-REGEX,.+\.awsdns-cn-[0-9][a-e0-9]\.cn$
-# DOMAIN-REGEX,^.+-mihayo\.akamaized\.net$
 +.alibaba
 +.yun
 +.xn--zfr164b
@@ -110215,7 +110215,8 @@ end.shallow.ink
 +.hzmetro.net
 +.xn--ces58mzziik1c.com
 +.xmgdjt.net
-+.coolab.top
++.qpmcn.com
++.zhaoliangjipc.com
 +.shenzhenmc.com
 +.gdpass.com
 +.53kf.com
@@ -110233,7 +110234,6 @@ end.shallow.ink
 +.anquan.org
 +.2345.cc
 +.2345.com
-+.xycdn.com
 +.xgzb.top
 +.365dmp.com
 +.4paradigm.com
@@ -110306,46 +110306,11 @@ end.shallow.ink
 +.zhiziyun.com
 +.zzzcaculator.top
 +.bdcat.top
-+.lgstatic.com
-+.aloys233.top
-+.lg3000.top
-+.misaka-net.top
-+.pljzy.top
-+.tianhw.top
-+.topwd.top
-+.zway.top
-+.yccdn.com
-+.openinstall.io
-+.appjiagu.com
-+.qifu.com
-+.qifu.tech
-+.fengkongcloud.com
-+.vidda.tv
-+.bseinfo.net
-+.juejin.im
-+.jsj.top
 +.tendcloud.com
 +.talkingdata.com
 +.talkinggame.com
 +.cpatrk.net
-+.tclai.top
-+.doubaoapps.com
-+.bayescom.com
-+.lenovofuturecenter.com
-+.coocaatv.com
-+.share123.top
-+.baidustatic.com
-+.duapp.com
-+.duapps.com
-+.hao222.com
-+.quyaoya.com
-+.ai-indeed.com
-+.meizgd.com
-+.favonis.space
-+.favonis.com
-+.favonis.cloud
-+.yundouxueyuan.com
-+.vrzwk.top
++.jutongbao.top
 +.51zmt.top
 +.baozoumanhua.com
 +.bsbsb.top
@@ -110355,60 +110320,95 @@ end.shallow.ink
 +.kuaikanmanhua.com
 +.kskwai.com
 +.kuaishouzt.com
++.koowo.com
++.ku6.com
 +.chat.top
 +.tgpro.top
-+.ku6.com
++.vrzwk.top
 +.gmanhua.com
 +.manhuaren.com
-+.koowo.com
-+.senseavatar.com
-+.yto.top
-+.jtexpress.top
-+.nia-teams.com
-+.chatterflycdn.com
-+.szbdyd.com
 +.gio.ren
 +.giocdn.com
 +.growingio.com
-+.zhaoliangjipc.com
-+.qpmcn.com
++.meizgd.com
++.openinstall.io
++.bayescom.com
++.appjiagu.com
++.qifu.com
++.qifu.tech
++.coocaatv.com
++.jtexpress.top
++.yto.top
++.tclai.top
++.coolab.top
 +.zymls.com
 +.busyming.com
-+.diandianlife.top
-+.gepush.com
-+.getui.com
-+.getui.net
-+.igehuo.com
-+.igetui.com
-+.igexin.com
-+.tapnow.top
-+.goodq.top
-+.admin5.com
-+.hnol.net
-+.shuwen.com
-+.tidesight.com
-+.upsort.com
++.fengkongcloud.com
 +.vcbeat.top
-+.mob.com
-+.dutils.com
-+.bootcdn.net
-+.bootcss.com
-+.staticfile.net
-+.staticfile.org
-+.jutongbao.top
++.upsort.com
++.xycdn.com
++.baidustatic.com
++.duapp.com
++.duapps.com
++.hao222.com
++.quyaoya.com
++.lenovofuturecenter.com
++.tidesight.com
++.tapnow.top
++.diandianlife.top
++.chatterflycdn.com
++.nia-teams.com
++.senseavatar.com
++.favonis.cloud
++.favonis.com
++.favonis.space
++.ai-indeed.com
++.doubaoapps.com
++.yundouxueyuan.com
 +.5566ua.com
 +.easytomessage.com
 +.jmlk.co
 +.jpush.io
 +.jpushoa.com
 +.pushcfg.com
++.bseinfo.net
++.shuwen.com
++.share123.top
++.aloys233.top
++.lg3000.top
++.misaka-net.top
++.pljzy.top
++.tianhw.top
++.topwd.top
++.zway.top
++.mob.com
++.dutils.com
++.staticfile.net
++.staticfile.org
++.bootcdn.net
++.bootcss.com
++.jsj.top
++.gepush.com
++.getui.com
++.getui.net
++.igehuo.com
++.igetui.com
++.igexin.com
 +.stzy.com
 +.saduck.top
++.hnol.net
++.lgstatic.com
++.szbdyd.com
++.vidda.tv
++.juejin.im
++.yccdn.com
++.goodq.top
++.admin5.com
++.shuqistat.com
 time.izatcloud.net
 time.xtracloud.net
 izattime.qcomgeo2.com
 xtratime.qcomgeo2.com
-+.shuqistat.com
 +.meitustat.com
 +.xhsrcdn.com
 +.amap.net
