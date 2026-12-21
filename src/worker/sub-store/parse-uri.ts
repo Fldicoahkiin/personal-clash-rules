@@ -128,7 +128,7 @@ function parseTrojan(line: string, index: number): ProxyNode {
 
 function parseVmess(line: string, index: number): ProxyNode | undefined {
   try {
-    const payload = JSON.parse(atob(line.slice("vmess://".length)));
+    const payload = JSON.parse(decodeBase64UrlText(line.slice("vmess://".length)));
     return stripUndefined({
       name: payload.ps || `vmess-${index + 1}`,
       type: "vmess",

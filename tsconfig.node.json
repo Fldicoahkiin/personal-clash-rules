@@ -20,6 +20,7 @@
     "vitest.config.ts",
     "vitest.worker.config.ts",
     "tests/**/*.test.ts",
+    "tests/helpers/converter.ts",
     "worker-configuration.d.ts",
     "src/worker/**/*.ts",
     "src/local/**/*.ts",

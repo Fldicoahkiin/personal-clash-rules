@@ -1,7 +1,7 @@
 import JSON5 from "json5";
 import { parse as parseYaml } from "yaml";
 
-import { stripUndefined } from "./codec";
+import { decodeBase64UrlText, stripUndefined } from "./codec";
 import { parseClientProxyLine } from "./parse-client-lines";
 import { parseProxyUri } from "./parse-uri";
 import type { ProxyNode } from "./types";
@@ -11,13 +11,8 @@ export function decodeMaybeBase64(raw: string) {
   const text = raw.trim();
   if (looksLikeStructuredSubscription(text)) return raw;
 
-  try {
-    const decoded = atob(text.replace(/\s+/g, ""));
-    if (looksLikeStructuredSubscription(decoded.trim())) return decoded;
-  } catch {
-    // Non-base64 subscriptions are parsed as-is.
-  }
-  return raw;
+  const decoded = decodeBase64UrlText(text.replace(/\s+/g, ""));
+  return looksLikeStructuredSubscription(decoded.trim()) ? decoded : raw;
 }
 
 function looksLikeStructuredSubscription(text: string) {
