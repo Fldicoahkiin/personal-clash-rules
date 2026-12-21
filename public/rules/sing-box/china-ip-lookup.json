@@ -5,7 +5,13 @@
       "domain_suffix": [
         "ip138.com",
         "ip.cn",
-        "cip.cc"
+        "cip.cc",
+        "whatismyip.com",
+        "myip.la",
+        "ipchaxun.com",
+        "ifconfig.cc",
+        "ip111.cn",
+        "ipw.cn"
       ],
       "domain": [
         "myip.ipip.net",
@@ -13,7 +19,14 @@
         "members.3322.org",
         "pv.sohu.com",
         "whois.pconline.com.cn",
-        "ip.useragentinfo.com"
+        "ip.useragentinfo.com",
+        "whatismyip.akamai.com",
+        "ip.tool.lu",
+        "stun.miwifi.com",
+        "stun.hitv.com",
+        "stun.cdnbye.com",
+        "stun.douyucdn.cn",
+        "stun.yy.com"
       ]
     }
   ]

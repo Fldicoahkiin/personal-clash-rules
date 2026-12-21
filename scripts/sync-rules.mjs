@@ -16,6 +16,12 @@ const chinaDomainsSources = [
 const overseasDomainsSource = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/geolocation-!cn.list";
 // Mihomo, Surge, Loon and Egern bring their own GeoIP data; sing-box needs the ranges as a rule set.
 const chinaIpSource = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/classical/cn.list";
+// Overseas companies geosite:cn lists because their sites resolve in mainland China. geolocation-!cn does not name them.
+const overseasSupplements = [
+  "abercrombie.com", "aip.org", "akamai.com", "analog.com", "beatsbydre.com", "blackberry.com", "ford.com", "garmin.com",
+  "hollisterco.com", "imf.org", "jhu.edu", "libguides.com", "mpg.de", "nba.com", "r.bing.com", "razersynapse.com",
+  "razerzone.com", "th.bing.com", "volvocars.com", "weather.com", "worldbank.org", "www.redhat.com", "www.st.com",
+];
 const maxSourceBytes = 1024 * 1024;
 const maxDomesticSourceBytes = 4 * 1024 * 1024;
 const domesticSupplements = [
@@ -249,10 +255,11 @@ export async function syncRules(root = repositoryRoot) {
   ];
   outputs.push(["public/rules/direct/china-domains.list", [...domesticHeader, ...domestic, ""].join("\n")]);
   const overseasProvenance = new Map();
-  const exceptions = overseasExceptions(await fetchText(overseasDomainsSource, overseasProvenance, maxDomesticSourceBytes), domestic);
+  const overseas = await fetchText(overseasDomainsSource, overseasProvenance, maxDomesticSourceBytes);
+  const exceptions = overseasExceptions([overseas, ...overseasSupplements.map(domain => `DOMAIN-SUFFIX,${domain}`)].join("\n"), domestic);
   outputs.push(["public/rules/direct/china-exceptions.list", [
     "# Overseas domains (geolocation-!cn) that the domestic list would otherwise route direct; evaluated before it.",
-    "# Modified by Flacier (2026-10-19): only entries covered by china-domains are kept; no warranty.",
+    "# Modified by Flacier (2026-12-21): only entries covered by china-domains are kept, plus overseas companies it names; no warranty.",
     "# Artifact license: GPL-3.0; source license: MetaCubeX/meta-rules-dat GPL-3.0. License text: /rules/licenses/MetaCubeX-GPL-3.0.txt",
     ...[...overseasProvenance].flatMap(([url, hash]) => [`# Source: ${url}`, `# Source SHA-256: ${hash}`]),
     ...exceptions,

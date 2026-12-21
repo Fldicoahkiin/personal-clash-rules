@@ -95,7 +95,7 @@ describe("domestic rule sync", () => {
   it("publishes bounded domains with provenance, preserving attribute filters through includes", async () => {
     const root = await mkdtemp(resolve(tmpdir(), "flacier-rule-sync-"));
     const bodies = {
-      "cn.list": "DOMAIN-SUFFIX,bytegecko.com\nDOMAIN-SUFFIX,cn.example.org\nDOMAIN-SUFFIX,sub.douyin.com",
+      "cn.list": "DOMAIN-SUFFIX,bytegecko.com\nDOMAIN-SUFFIX,cn.example.org\nDOMAIN-SUFFIX,sub.douyin.com\nDOMAIN-SUFFIX,weather.com",
       "geolocation-!cn.list": "DOMAIN,mirror.cn.example.org\nDOMAIN-SUFFIX,github.com",
       "geolocation-cn.list": "DOMAIN-SUFFIX,douyin.com\nDOMAIN-REGEX,^limited\\.cn$",
       xiaohongshu: "include:askdiandian\nxiaohongshu.com\nrednote.com @!cn",
@@ -127,6 +127,7 @@ describe("domestic rule sync", () => {
     expect(domainSet).not.toMatch(/^DOMAIN/mu);
     const exceptions = await readFile(resolve(root, "public/rules/direct/china-exceptions.list"), "utf8");
     expect(exceptions).toContain("\nDOMAIN,mirror.cn.example.org\n");
+    expect(exceptions).toContain("\nDOMAIN-SUFFIX,weather.com\n");
     expect(exceptions).not.toContain("github.com");
     const ips = await readFile(resolve(root, "public/rules/direct/china-ip.list"), "utf8");
     expect(ips).toMatch(/# Source SHA-256: [a-f0-9]{64}/u);

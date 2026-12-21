@@ -1,5 +1,5 @@
 # Overseas domains (geolocation-!cn) that the domestic list would otherwise route direct; evaluated before it.
-# Modified by Flacier (2026-10-19): only entries covered by china-domains are kept; no warranty.
+# Modified by Flacier (2026-12-21): only entries covered by china-domains are kept, plus overseas companies it names; no warranty.
 # Artifact license: GPL-3.0; source license: MetaCubeX/meta-rules-dat GPL-3.0. License text: /rules/licenses/MetaCubeX-GPL-3.0.txt
 # Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/geolocation-!cn.list
 # Source SHA-256: c75adc5d54b4fdcb99ffad55503c3d6fd01fccb0e37d5f0b010b080ac1581b6e
@@ -202,3 +202,26 @@ DOMAIN-SUFFIX,steam.naeu.qtlglb.com
 DOMAIN-SUFFIX,steam.eca.qtlglb.com
 DOMAIN-SUFFIX,steam.apac.qtlglb.com
 DOMAIN-SUFFIX,shortconn.im.qcloud.com
+DOMAIN-SUFFIX,abercrombie.com
+DOMAIN-SUFFIX,aip.org
+DOMAIN-SUFFIX,akamai.com
+DOMAIN-SUFFIX,analog.com
+DOMAIN-SUFFIX,beatsbydre.com
+DOMAIN-SUFFIX,blackberry.com
+DOMAIN-SUFFIX,ford.com
+DOMAIN-SUFFIX,garmin.com
+DOMAIN-SUFFIX,hollisterco.com
+DOMAIN-SUFFIX,imf.org
+DOMAIN-SUFFIX,jhu.edu
+DOMAIN-SUFFIX,libguides.com
+DOMAIN-SUFFIX,mpg.de
+DOMAIN-SUFFIX,nba.com
+DOMAIN-SUFFIX,r.bing.com
+DOMAIN-SUFFIX,razersynapse.com
+DOMAIN-SUFFIX,razerzone.com
+DOMAIN-SUFFIX,th.bing.com
+DOMAIN-SUFFIX,volvocars.com
+DOMAIN-SUFFIX,weather.com
+DOMAIN-SUFFIX,worldbank.org
+DOMAIN-SUFFIX,www.redhat.com
+DOMAIN-SUFFIX,www.st.com
