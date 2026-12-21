@@ -44,20 +44,32 @@ const defaultSourceUserAgent = "clash.meta";
 const defaultUpdateIntervalHours = 6;
 const nodeScheme = /^(?:anytls|socks5(?:\+tls)?|https?|ssr?|vmess|vless|trojan|hysteria2?|hy2|tuic|wireguard):\/\//iu;
 
+// One IPv6 customer holds at least a /64, so its addresses share a bucket.
+function clientNetwork(address: string): string {
+  if (!address.includes(":") || address.includes(".")) return address;
+  const [head, tail] = address.split("::").map(part => part.split(":").filter(Boolean));
+  const groups = tail ? [...head, ...Array<string>(8 - head.length - tail.length).fill("0"), ...tail] : head;
+  return groups.slice(0, 4).map(group => parseInt(group, 16).toString(16)).join(":");
+}
+
 async function enforceSubscriptionRateLimit(
   request: Request,
   url: URL,
   env: SubscriptionEnv,
 ): Promise<void> {
+  const download = url.pathname.startsWith("/s/");
   if (
-    url.pathname !== "/sub" && (request.method !== "POST"
+    !download && url.pathname !== "/sub" && (request.method !== "POST"
     || !["/api/subscriptions", "/api/subscriptions/resolve", "/api/subscriptions/sync", "/api/rules/preview"].includes(url.pathname))
   ) {
     return;
   }
-  const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+  const client = clientNetwork(request.headers.get("CF-Connecting-IP") || "unknown");
+  // Every download counts against one bucket: a bucket per link would let a caller guess links without limit. The
+  // shared binding allows 30 requests a minute. Clients refresh every hour or slower, so 30 covers many people behind
+  // one proxy exit, and a client that is turned away keeps the profile it has and retries.
   const { success } = await env.SUBSCRIPTION_RATE_LIMITER.limit({
-    key: `${url.pathname.slice(1)}:${clientIp}`,
+    key: `${download ? "s" : url.pathname.slice(1)}:${client}`,
   });
   if (!success) {
     throw new ApiError(429, "rate_limited", "Too many subscription requests");

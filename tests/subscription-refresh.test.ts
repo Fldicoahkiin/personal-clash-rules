@@ -109,3 +109,26 @@ describe("the saved copy of an output", () => {
     expect(saves(subscription)).toBe(2);
   });
 });
+
+describe("download limits", () => {
+  it("turns away a client that downloads too often, whichever links it uses", async () => {
+    const subscription = await published("mihomo-config", { requestLimit: 2 });
+    await subscription.download();
+    await subscription.send("/s/AAAAAAAAAAAAAAAA", { headers: { "CF-Connecting-IP": "203.0.113.1" } });
+    const response = await subscription.download();
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("60");
+  });
+
+  it("counts the addresses of one IPv6 network together", async () => {
+    const subscription = await published("mihomo-config", { requestLimit: 1 });
+    await subscription.download("2001:db8:1:2::1");
+    expect((await subscription.download("2001:db8:1:2:ffff::9")).status).toBe(429);
+  });
+
+  it("counts different IPv6 networks apart", async () => {
+    const subscription = await published("mihomo-config", { requestLimit: 1 });
+    await subscription.download("2001:db8:1:2::1");
+    expect((await subscription.download("2001:db8:1:3::1")).status).toBe(200);
+  });
+});
