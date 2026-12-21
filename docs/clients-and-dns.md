@@ -6,6 +6,10 @@
 | Clash Verge / Rev | 完整配置 | `clash://install-config` |
 | FlClash | 完整配置 | `flclash://install-config` |
 | Shadowrocket | 配套节点订阅与原生 `.conf`；也可只输出节点 | 先「添加节点订阅」，再「添加配置」；两者使用同一组来源与节点名称 |
+| Surge、Surfboard、Loon、Stash、Egern、sing-box | 完整配置；也可只输出节点 | 复制链接，在客户端里从 URL 添加 |
+| Quantumult X | 只有节点 | 复制链接，在客户端里从 URL 添加 |
+
+各客户端做到了哪些分流和 DNS 设置，见[各客户端的差别](#各客户端的差别)。
 
 ### iOS Shadowrocket
 
@@ -42,6 +46,34 @@
 | 微信、QQ 媒体域名 | `qq.com`、`qpic.cn`、`qlogo.cn`、`gtimg.cn`、`gtimg.com`、`wechat.com` 写入 `fake-ip-filter`，经 `nameserver-policy` 用同一组国内 DoH | 微信按拿到的地址直接取图，假 IP 或海外 CDN 地址会让图片一直转圈。这些域名本来就按腾讯规则直连。 |
 | 工行网银 | `icbc.com.cn`、`icbc.com`、`95588.com` 写入 `fake-ip-filter`，经 `nameserver-policy` 用同一组国内 DoH | 这三个域名和 `117.131.49.0/24`、`120.204.111.0/24` 两个网银服务器网段排在所有规则最前面直连，网银拿到的是真实地址。这两个网段的流量仍会经过 TUN；要让它们不进 TUN，需要在客户端自己的 TUN 设置里排除，Clash Party 会用它自己的 TUN 设置覆盖订阅里的同名字段。 |
 | Tailscale | `tailscale.com`、`tailscale.io`、`ts.net` 写入 `fake-ip-filter`，仍经 `DNS-PROXY` 用代理 DoH 解析；Mihomo 和 sing-box 的 TUN 排除 `100.64.0.0/10` 和 `fd7a:115c:a1e0::/48` | Tailscale 的网络扩展不经过 TUN，直接从物理网卡连接。拿到假 IP 就连不上控制服务器，登录会一直转圈。这里只让它拿到真实地址，查询本身还是走代理 DoH，不交给国内解析器。`ts.net` 下的 MagicDNS 名字由 Tailscale 自己的解析器回答，需要在 Tailscale 里打开「Use Tailscale DNS」；Mihomo 收到这类查询时不再给假 IP。tailnet 地址进了 Mihomo 的 TUN 后，即使命中 `DIRECT`，Mihomo 也会从物理网卡发出，连接超时，所以这两段不进 TUN。Mihomo 配置只写 `tun.route-exclude-address`，不写 `enable`，TUN 开关仍由客户端决定；Clash Party 把这份列表和它自己 TUN 设置里的排除网段合并。 |
+
+<a id="各客户端的差别"></a>
+### 各客户端的差别
+
+规则、分组和顺序在各客户端里相同。没有命中规则的流量都走代理。差别在 DNS 和 UDP：
+
+| 客户端 | 普通网站的 DNS 查询 | 直连域名 | 节点域名 | 出口不支持 UDP 时 | 桌面应用按进程直连 |
+| --- | --- | --- | --- | --- | --- |
+| Clash Party、Clash Verge、FlClash | 经代理，Cloudflare / Google | 阿里 / 腾讯 | 阿里 / 腾讯 | 拒绝 | 有 |
+| Shadowrocket | 经代理，Cloudflare / Google | 阿里 / 腾讯 | 阿里 / 腾讯 | 拒绝 | 手机上不适用 |
+| Surge | 经代理，Cloudflare / Google | 阿里 | 阿里，**明文 UDP** | 拒绝 | Mac 有 |
+| sing-box | 经代理，Cloudflare | 阿里 | 阿里 | 拒绝 | 电脑版有 |
+| Stash | 经代理，Cloudflare / Google | 阿里 / 腾讯 | 阿里 / 腾讯 | 官方没有说明 | Mac 有 |
+| Egern | 经代理，Cloudflare / Google | 阿里 / 腾讯 | 阿里 / 腾讯 | 官方没有说明 | 没有进程规则 |
+| Loon | 不在本地查询，由节点解析 | 阿里 / 腾讯 | 阿里 / 腾讯 | 拒绝 | Mac 有 |
+| Surfboard | 不在本地查询，由节点解析 | 阿里 / 腾讯 | 阿里 / 腾讯 | 拒绝 | 不适用 |
+
+除 Surge 的节点域名外，表里的查询都用加密 DoH。`localhost`、`.lan`、`.local` 等本地名字仍交给系统解析。
+
+- **Loon 和 Surfboard 的国内网站可能绕路。** 这两个客户端的加密 DNS 不能经过代理，所以配置里没有任何规则会为了判断而解析域名。不在国内域名列表里、但服务器在国内的网站，会走代理而不是直连。
+- **Surge 的节点域名用明文 UDP 查询。** Surge 让加密 DNS 走代理时，要求节点域名能用普通 DNS 或固定 IP 解析，否则加密 DNS 会退回直连。运营商能看到节点域名，看不到你访问的网站。节点写 IP 时没有这次查询。
+- **浏览器的 STUN** 在 Mihomo 系、sing-box、Surge 和 Stash 的电脑版里跟随「未匹配流量」，不会从本机地址发出。Loon 没有说明进程规则和域名规则谁先匹配，所以没有加；手机上没有进程信息，小米、斗鱼等五个国内 STUN 地址走代理；QQ 和哔哩哔哩的 STUN 地址仍跟随各自的规则直连，网页可以借它们读到真实 IP。
+- **IPv6** 在所有客户端里默认关闭，网站只解析出 IPv4 地址。应用直接连接一个 IPv6 地址时，只有 sing-box 的配置会拒绝；其他客户端的隧道不接管 IPv6，在有公网 IPv6 的网络里，这类连接会从本机地址发出。
+- **Tailscale** 的地址和域名在 Surge、Stash 的 Mac 版和 sing-box 里有例外设置；Stash 没有排除网段的选项。手机同一时间只能运行一个 VPN，不需要。
+- **固定 IP 出口**只包含订阅里自己添加的节点；没有这类节点时不出现。
+- **转换不了的节点会跳过并计数**，例如依赖插件、链式代理、VLESS 加密，或该客户端不支持的传输方式。sing-box 1.14 不支持固定证书指纹，这类节点只在来源允许跳过证书校验时保留。
+
+Mihomo 系的配置用内核检查过，Surge 的样例用官方校验服务检查过，sing-box 的结构用官方 Schema 检查过。其余客户端按官方文档生成，没有在设备上运行；导入后在客户端的请求和 DNS 记录里核对一次。
 
 “允许 IPv6”默认关闭，同时写入 Mihomo 顶层与 DNS 设置，包括继承机场 DNS 时。不修改操作系统 IPv6、TUN 或嗅探设置。旧链接没有保存这些字段时使用新默认值；需要固定引导策略的链接，应重新生成并保存选择。
 
@@ -87,7 +119,7 @@ Claude 使用单独的 `🧠 Claude` 组，Codex／OpenAI、Gemini、Grok 和其
 
 不使用 `sentry.io`、`intercom.io`、`intercomcdn.com`、`statsigapi.net` 的整站规则，也不使用 `datadog` / `sift` 关键词。未命中的配套请求仍经 `DEFAULT` 默认代理，不会因此直连；可以按实际连接日志再补具体地址。当前官方 CLI 网络列表没有列出 Statsig，不把旧示例当作当前必需依赖。
 
-API IP 兜底独立发布为 `ai-anthropic-ip`，放在域名策略后、默认规则前；Mihomo / Surge 使用 `no-resolve`，不为了检查这条规则额外解析未知域名。使用官方入站范围 `160.79.104.0/23` 和 `2607:6bc0::/48`，不是示例中 Anthropic 对外请求的 `/21`，也不扩成整个 IPv6 `/32`。不启用 `IP-ASN,399358`，避免引入 ASN 数据库依赖以及不同客户端支持差异。Mihomo 的 IPv6 保持默认关闭，包含 IPv6 规则不代表启用 IPv6。
+API IP 兜底独立发布为 `ai-anthropic-ip`，放在域名策略后、默认规则前；Mihomo / Surge 使用 `no-resolve`，不为了检查这条规则额外解析未知域名。使用官方入站范围 `160.79.104.0/23`、`153.61.224.0/22` 和 `2607:6bc0::/48`，不是示例中 Anthropic 对外请求的 `/21`，也不扩成整个 IPv6 `/32`。不启用 `IP-ASN,399358`，避免引入 ASN 数据库依赖以及不同客户端支持差异。Mihomo 的 IPv6 保持默认关闭，包含 IPv6 规则不代表启用 IPv6。
 
 这些变更适用于 Flacier 分流及对应覆写，不改写 ACL4SSR 或自定义模板。Shadowrocket 的「仅节点」输出不包含这些规则；配套 `.conf` 才包含分流。不会导入示例的 `CLAUDE0409 = direct` 或 `FINAL,DIRECT`，也不会操作设备上的 DNS 覆写或代理开关。
 
@@ -119,7 +151,7 @@ pnpm start:local
 
 Flacier 分流、ACL4SSR 默认、多国分组、无自动测速，以及自定义 HTTPS INI。远程模板在订阅刷新时读取；目前支持 `ruleset`、`custom_proxy_group`、`enable_rule_generator=true`、`overwrite_original_rules=true`。不支持的指令会报错，不会被忽略。
 
-Flacier 默认把 AI、开发、Apple、Steam 等业务流量及未知流量交给对应代理组；QQ／微信、网易云音乐和国内服务域名直连，Bilibili 组默认直连但仍能手动换出口。国内域名集合位于显式业务规则之后，随后用 `GEOIP,CN,DIRECT` 覆盖国内 IP 连接，最后仍是 `MATCH,DEFAULT` 代理。CN IP 依赖客户端自己的 GeoIP 数据；未命中前置域名规则时允许解析目标 IP，以便判断国内地址，解析仍遵循所配置的 DNS 路径。详见 [国内白名单来源及客户端边界](rola-residential.md#国内应用直连白名单)。Mihomo 策略组为空时使用 `REJECT`，不悄悄直连。所选出口不支持 UDP 时，Mihomo 会跳过对应规则，规则用完后默认直连，QUIC 和 WebRTC 会因此从本机地址发出；Flacier 和全局代理方案在 `MATCH` 之后加了两条只有这类 UDP 才会走到的规则：先交给「♻️ 自动选择」走代理，它选中的节点也不支持 UDP 时才拒绝，不回落直连，也不预留直连例外。AI 和 Claude 的每个规则集后面紧跟一条拒绝规则：所选出口带不动的 UDP 在这里就被拒绝，不会继续匹配到后面的业务规则或 `MATCH`。QUIC 会退回 TCP，继续走它们自己的出口，服务端不会看到第二个地址。浏览器（Firefox、Chrome、Edge、Brave、Safari）发往 STUN 端口（3478、5349、19302–19309）的 UDP 排在所有域名规则之前，交给「🐟 未匹配流量」，也就是网页默认走的出口；这个出口带不动 UDP 时直接拒绝，不换到别的出口。否则国内 STUN 服务器会经国内直连规则回复家里的地址，WebRTC 检测就会显示真实 IP；换到自动选择也会让检测页看到第二个代理地址。出口是固定 IP 这类不带 UDP 的节点时，WebRTC 拿不到公网地址，网页视频通话改走服务商的 TCP 中继。Claude 桌面端的 STUN 直接拒绝，保持单一出口。手机配套配置不区分应用，没有这条规则。直连只来自白名单规则；确实连不上的服务，再单独加规则。Shadowrocket 用 `udp-policy-not-supported-behaviour = REJECT` 达到同样效果。ACL4SSR 和自定义模板保留其明确写出的规则，不改成 Flacier 的策略。
+Flacier 默认把 AI、开发、Apple、Steam 等业务流量及未知流量交给对应代理组；QQ／微信、网易云音乐和国内服务域名直连，Bilibili 组默认直连但仍能手动换出口。国内域名集合排在 Apple、Steam 下载、Bilibili 之后，AI、开发、媒体、社交之前；所有域名规则之后用 `GEOIP,CN,DIRECT` 覆盖国内 IP 连接，最后仍是 `MATCH,DEFAULT` 代理。CN IP 依赖客户端自己的 GeoIP 数据；未命中前置域名规则时允许解析目标 IP，以便判断国内地址，解析仍遵循所配置的 DNS 路径。详见 [国内白名单来源及客户端边界](rola-residential.md#国内应用直连白名单)。Mihomo 策略组为空时使用 `REJECT`，不悄悄直连。这需要 Mihomo 1.19.27 或更新的内核；更早的内核不认识这个设置，空分组会直连。所选出口不支持 UDP 时，Mihomo 会跳过对应规则，规则用完后默认直连，QUIC 和 WebRTC 会因此从本机地址发出；Flacier 和全局代理方案在 `MATCH` 之后加了两条只有这类 UDP 才会走到的规则：先交给「♻️ 自动选择」走代理，它选中的节点也不支持 UDP 时才拒绝，不回落直连，也不预留直连例外。AI 和 Claude 的每个规则集后面紧跟一条拒绝规则：所选出口带不动的 UDP 在这里就被拒绝，不会继续匹配到后面的业务规则或 `MATCH`。QUIC 会退回 TCP，继续走它们自己的出口，服务端不会看到第二个地址。浏览器（Firefox、Chrome、Edge、Brave、Safari）发往 STUN 端口（3478、5349、19302–19309）的 UDP 排在所有域名规则之前，交给「🐟 未匹配流量」，也就是网页默认走的出口；这个出口带不动 UDP 时直接拒绝，不换到别的出口。否则国内 STUN 服务器会经国内直连规则回复家里的地址，WebRTC 检测就会显示真实 IP；换到自动选择也会让检测页看到第二个代理地址。出口是固定 IP 这类不带 UDP 的节点时，WebRTC 拿不到公网地址，网页视频通话改走服务商的 TCP 中继。Claude 桌面端的 STUN 直接拒绝，保持单一出口。手机配套配置不区分应用，没有这条规则。直连只来自白名单规则；确实连不上的服务，再单独加规则。Shadowrocket 用 `udp-policy-not-supported-behaviour = REJECT` 达到同样效果。ACL4SSR 和自定义模板保留其明确写出的规则，不改成 Flacier 的策略。
 
 ip138、ip.cn、cip.cc 等国内 IP 查询服务排在国内例外和国内域名列表之前，走「🐟 未匹配流量」。任何网页都能借这类服务读出访问者的地址，直连时检测页的「中国出口」会显示家里的 IP；走代理后显示的是代理出口。列表只收专门回显 IP 的主机，不把搜狐等整站移出直连。
 

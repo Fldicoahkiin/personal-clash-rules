@@ -45,9 +45,9 @@ Flacier 的 Mihomo 模板把 `GLOBAL` 放在第一位，它直接列出自动选
 
 Flacier 模板保留 QQ／微信（含图片、头像、表情、小程序、腾讯会议）和网易云音乐的独立 `DIRECT` 规则集；增加国内服务域名集合，覆盖抖音视频／图片／API、快手、小红书、淘宝／支付宝／京东、高德、美团、12306 等。Bilibili 策略组默认直连，仍可手动选其他出口。域名来自 [MetaCubeX 编译后的 geolocation-cn](https://github.com/MetaCubeX/meta-rules-dat/blob/meta/geo/geosite/classical/geolocation-cn.list)，补充 [v2fly 小红书](https://github.com/v2fly/domain-list-community/blob/master/data/xiaohongshu)、高德与公司列表中明确的国内应用依赖；现有腾讯／网易来源不变。不导入整个 ByteDance、ChinaMax、共享云 ASN 或关键词规则，不把 TikTok、海外 ByteDance、GitHub、OpenAI 当成国内应用。
 
-顺序为用户显式规则、已有业务分流、国内域名直连、`GEOIP,CN,DIRECT,no-resolve`、未知流量代理。AI／开发／海外业务规则在国内兜底前，避免被中国 CDN IP 覆盖。CN IP 规则只检查已有目标 IP，不为它额外查询 DNS；无法辨认的连接仍走代理，不是 `MATCH,DIRECT`。IP 归属依赖客户端 GeoIP 数据库，不能当作服务所属国家的证明。
+顺序为用户显式规则、国内域名直连、AI／开发／媒体／社交分流、`GEOIP,CN,DIRECT`、未知流量代理。AI／开发／海外业务规则在国内 IP 兜底前，避免被中国 CDN IP 覆盖。没有命中域名规则的网站会先经代理 DoH 解析一次，再判断是不是国内 IP；无法辨认的连接仍走代理，不是 `MATCH,DIRECT`。IP 归属依赖客户端 GeoIP 数据库，不能当作服务所属国家的证明。
 
-直连意味着这些服务能看到设备所在网络的公网出口；它不是匿名选项。此次只改分流，不开启 DNS 覆写、嗅探或 TUN；业务 DNS 仍沿用已选模式；选择代理 DoH 时，直连的国内网站改用阿里、腾讯 DoH 直接解析，其余查询仍走代理。域名数据共享于 Mihomo／Shadowrocket 文本、Egern YAML 和 sing-box JSON；CN IP 兜底当前随 Mihomo、Shadowrocket、Surge、Stash 完整配置输出，其他渲染器不能据此声称已有同样的 IP 兜底。
+直连意味着这些服务能看到设备所在网络的公网出口；它不是匿名选项。此次只改分流，不开启 DNS 覆写、嗅探或 TUN；业务 DNS 仍沿用已选模式；选择代理 DoH 时，直连的国内网站改用阿里、腾讯 DoH 直接解析，其余查询仍走代理。域名数据共享于 Mihomo／Shadowrocket 文本、Egern YAML 和 sing-box JSON；CN IP 兜底随所有完整配置输出；Loon 和 Surfboard 只检查已有的目标 IP，不为它查询 DNS。
 
 Shadowrocket 手机端需刷新并选中配套 `.conf`，全局路由使用「配置」而不是「代理」。只刷新首页节点订阅不会安装分流规则；来源节点改名后两份资源都要刷新。桌面日志能帮助补公共服务域名，但不能证明手机抖音、微信等实际连接已验证。规则同步使用已编译的地区筛选，不自行丢弃上游 include 的属性语义；跨格式不支持的正则逐条记在文件头。响应超时、非文本、HTML、超过 1 MiB 或空数据都会使同步失败并保留旧文件，源 URL 与内容 SHA-256 留在快照中供排查。
 
