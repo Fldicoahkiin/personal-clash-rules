@@ -119,6 +119,12 @@ describe("link variants", () => {
     expect((await convertNodes(link)).nodes[0]).toMatchObject(expected);
   });
 
+  it("refuses a list of short links that no output could deliver", async () => {
+    const converter = createConverter();
+    converter.answer(Array.from({ length: 30_000 }, (_, index) => `trojan://p@n${index}#a`).join("\n"));
+    await expect((await converter.create("mihomo-config")).json()).resolves.toMatchObject({ error: "source_response_too_large" });
+  });
+
   it("counts links it cannot read as skipped", async () => {
     const { nodeStats } = await convertNodes("trojan://secret@node.example:443#One\nsnell://secret@node.example:443#Two\nvmess://broken#Three");
     expect(nodeStats).toEqual({ read: 3, output: 1, skipped: 2 });

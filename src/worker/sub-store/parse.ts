@@ -2,7 +2,7 @@ import JSON5 from "json5";
 
 import { ApiError } from "../api-error";
 import { metadataNamePattern } from "../policy-filters";
-import { readNode } from "./check-node";
+import { lengthCounter, readNode } from "./check-node";
 import { decodeBase64UrlText, stripUndefined } from "./codec";
 import { parseClientProxyLine } from "./parse-client-lines";
 import { parseProxyUri } from "./parse-uri";
@@ -64,9 +64,10 @@ function parseProxies(raw: string): ParsedProxies {
 }
 
 function readNodes(candidates: unknown[]): ParsedProxies {
+  const count = lengthCounter();
   const nodes = candidates.flatMap((candidate) => {
     const proxy = normalizeProxy(candidate);
-    const node = proxy?.name.trim() ? readNode(proxy) : undefined;
+    const node = proxy?.name.trim() ? readNode(proxy, count) : undefined;
     return node ? [node] : [];
   });
   return { nodes, rejected: candidates.length - nodes.length };

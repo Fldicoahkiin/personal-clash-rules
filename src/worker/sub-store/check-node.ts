@@ -1,6 +1,11 @@
+import { ApiError } from "../api-error";
 import { commaList } from "./codec";
 import type { ProxyNode } from "./types";
 
+// Characters in all keys and values written out in full, as every output does. Outputs end at 1.8 MB, so a source that
+// describes more could not be delivered. A 1 MiB YAML source without anchors stays below; 500 nodes, the most Rola
+// accepts, could take 4,000 characters each.
+const maximumExpandedLength = 2 * 1024 * 1024;
 // No protocol has nearly this many options, and later steps compare the keys of a mapping with each other.
 const maximumFields = 256;
 const controlCharacters = /[\p{Cc}\u2028\u2029]/u;
@@ -45,6 +50,20 @@ function fields(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? value as Record<string, unknown> : {};
 }
 
+/** Adds up what a source describes and returns the total so far; refuses a source that passes the limit. */
+export function lengthCounter(): (characters: number) => number {
+  let total = 0;
+  return (characters) => {
+    total += characters;
+    if (total > maximumExpandedLength) throw new ApiError(413, "source_response_too_large", "Subscription source expands to too much data");
+    return total;
+  };
+}
+
+export function textLength(value: unknown): number {
+  return Math.max(1, String(value ?? "").length);
+}
+
 /** Outputs indent every line by its depth, so deep values grow far past their source. No client option goes near 16 levels. */
 export function nestsTooDeep(value: unknown, levels = 16): boolean {
   return value !== null && typeof value === "object" && (levels === 0 || Object.values(value).some((inner) => nestsTooDeep(inner, levels - 1)));
@@ -55,12 +74,13 @@ function base64Bytes(value: unknown): number {
   return text.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/u.test(text) ? atob(text).length : 0;
 }
 
-/** Rewrites a node to the form Mihomo loads, or answers undefined for one it cannot load. */
-export function readNode(input: ProxyNode): ProxyNode | undefined {
+/** Rewrites a node to the form Mihomo loads, or answers undefined for one it cannot load. `count` adds up its source. */
+export function readNode(input: ProxyNode, count: (characters: number) => number): ProxyNode | undefined {
   if (nestsTooDeep(input)) return undefined;
   let acceptable = true;
   // Copying also separates nodes that share an anchor, so outputs carry no aliases.
-  const node = JSON.parse(JSON.stringify(input, (key, value: unknown) => {
+  const node = JSON.parse(JSON.stringify(input, function (this: unknown, key, value: unknown) {
+    count((Array.isArray(this) ? 0 : key.length) + (value && typeof value === "object" ? 1 : textLength(value)));
     if (controlCharacters.test(key) || (typeof value === "string" && !multilineFields.has(key) && controlCharacters.test(value))) acceptable = false;
     if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length > maximumFields) acceptable = false;
     return value;
