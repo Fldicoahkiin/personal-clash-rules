@@ -23,6 +23,30 @@ describe("text encoding", () => {
   });
 });
 
+describe("Shadowsocks links", () => {
+  const account = btoa("aes-256-gcm:pass").replace(/=+$/u, "");
+  const key = "AAAAAAAAAAAAAAAAAAAAAA==";
+  it.each([
+    ["a slash before the name", `ss://${account}@node.example:8388/#Demo`, { port: 8388, cipher: "aes-256-gcm", password: "pass" }],
+    ["percent-encoded base64 padding", `ss://${encodeURIComponent(btoa("aes-256-gcm:pass1"))}@node.example:8388#Demo`, { cipher: "aes-256-gcm", password: "pass1" }],
+    ["a plain Shadowsocks 2022 account", `ss://2022-blake3-aes-128-gcm:${encodeURIComponent(key)}@node.example:8388#Demo`, { cipher: "2022-blake3-aes-128-gcm", password: key }],
+    ["a Shadowsocks 2022 user key", `ss://${btoa(`2022-blake3-aes-128-gcm:${key}:${key}`)}@node.example:8388#Demo`, { password: `${key}:${key}` }],
+    ["the older form with @ in the password", `ss://${btoa("aes-256-gcm:p@ss@node.example:8388")}#Demo`, { server: "node.example", port: 8388, password: "p@ss" }],
+    ["an IPv6 address", `ss://${account}@[2001:db8::1]:8388#Demo`, { server: "2001:db8::1", port: 8388 }],
+    ["an obfs plugin", `ss://${account}@node.example:8388/?plugin=${encodeURIComponent("obfs-local;obfs=http;obfs-host=cdn.example")}#Demo`,
+      { port: 8388, plugin: "obfs", "plugin-opts": { mode: "http", host: "cdn.example" } }],
+    ["a v2ray plugin", `ss://${account}@node.example:8388/?plugin=${encodeURIComponent("v2ray-plugin;tls;host=cdn.example;path=/ws")}#Demo`,
+      { plugin: "v2ray-plugin", "plugin-opts": { mode: "websocket", host: "cdn.example", path: "/ws", tls: true } }],
+  ])("reads %s", async (_, link, expected) => {
+    expect((await convertNodes(link)).nodes[0]).toMatchObject(expected);
+  });
+
+  it("leaves out a link whose plugin Mihomo does not have", async () => {
+    const { nodeStats } = await convertNodes(`trojan://secret@node.example:443#One\nss://${account}@node.example:8388/?plugin=kcptun#Two`);
+    expect(nodeStats).toEqual({ read: 2, output: 1, skipped: 1 });
+  });
+});
+
 describe("links nothing can read", () => {
   it("count as skipped", async () => {
     const { nodeStats } = await convertNodes("trojan://secret@node.example:443#One\nsnell://secret@node.example:443#Two\nvmess://broken#Three");

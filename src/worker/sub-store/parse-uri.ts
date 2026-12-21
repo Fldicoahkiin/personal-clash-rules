@@ -22,6 +22,20 @@ export function parseProxyUri(line: string, index: number): ProxyNode | undefine
   }
 }
 
+// Some links leave a bare "%" in a name or password ("50% off"); it stands for itself.
+function decodeUriText(value: string) {
+  try {
+    return decodeURIComponent(value.replace(/%(?![0-9a-f]{2})/gi, "%25"));
+  } catch {
+    return value;
+  }
+}
+
+function uriName(line: string, fallback: string) {
+  const start = line.indexOf("#");
+  return decodeUriText(start === -1 ? "" : line.slice(start + 1)) || fallback;
+}
+
 function parseUriTransport(params: URLSearchParams) {
   const network = params.get("type") || "tcp";
   return stripUndefined({
@@ -150,25 +164,49 @@ function parseVmess(line: string, index: number): ProxyNode | undefined {
 
 function parseShadowsocks(line: string, index: number): ProxyNode | undefined {
   try {
-    const withoutScheme = line.slice("ss://".length);
-    const [main, hash = ""] = withoutScheme.split("#");
-    const decodedMain = main.includes("@") ? main : atob(main);
-    const [userInfo, hostInfo] = decodedMain.split("@");
-    const decodedUserInfo = userInfo.includes(":") ? userInfo : decodeBase64UrlText(userInfo);
-    const [cipher, password] = decodedUserInfo.split(":");
-    const lastColon = hostInfo.lastIndexOf(":");
+    const [main, query = ""] = line.slice("ss://".length).split("#")[0].split("?");
+    // The older form encodes method:password@host:port as a whole and does not percent-encode it.
+    const separate = main.includes("@");
+    const address = separate ? main.replace(/\/$/, "") : decodeBase64UrlText(main);
+    const at = address.lastIndexOf("@");
+    const userInfo = separate ? decodeUriText(address.slice(0, at)) : address.slice(0, at);
+    const credentials = userInfo.includes(":") ? userInfo : decodeBase64UrlText(userInfo);
+    // Shadowsocks 2022 passwords contain colons themselves.
+    const colon = credentials.indexOf(":");
+    const lastColon = address.lastIndexOf(":");
+    const plugin = new URLSearchParams(query).get("plugin");
     return stripUndefined({
-      name: decodeURIComponent(hash || `ss-${index + 1}`),
+      name: uriName(line, `ss-${index + 1}`),
       type: "ss",
-      server: hostInfo.slice(0, lastColon),
-      port: Number(hostInfo.slice(lastColon + 1).split("?")[0]),
-      cipher,
-      password,
+      server: address.slice(at + 1, lastColon),
+      port: Number(address.slice(lastColon + 1)),
+      cipher: credentials.slice(0, colon),
+      password: credentials.slice(colon + 1),
       udp: true,
+      ...(plugin ? shadowsocksPlugin(plugin) : {}),
     });
   } catch {
     return undefined;
   }
+}
+
+// SIP003 options: `name;key=value;flag`, with separators inside a value escaped by a backslash.
+function shadowsocksPlugin(value: string) {
+  const [name, ...rest] = value.split(/(?<!\\);/).map((part) => part.replace(/\\(.)/g, "$1"));
+  const options = new Map(rest.map((part): [string, string] => {
+    const equals = part.indexOf("=");
+    return equals === -1 ? [part, "true"] : [part.slice(0, equals), part.slice(equals + 1)];
+  }));
+  if (name === "obfs-local" || name === "simple-obfs" || name === "obfs") {
+    return { plugin: "obfs", "plugin-opts": stripUndefined({ mode: options.get("obfs"), host: options.get("obfs-host"), path: options.get("obfs-uri") }) };
+  }
+  if (name === "v2ray-plugin") {
+    return { plugin: "v2ray-plugin", "plugin-opts": stripUndefined({
+      mode: options.get("mode") || options.get("obfs") || "websocket", host: options.get("host") || options.get("obfs-host"), path: options.get("path"),
+      tls: options.has("tls") || undefined, mux: options.get("mux") === "0" ? false : undefined,
+    }) };
+  }
+  throw new Error("Unknown Shadowsocks plugin");
 }
 
 function parseShadowsocksR(line: string, index: number): ProxyNode | undefined {
