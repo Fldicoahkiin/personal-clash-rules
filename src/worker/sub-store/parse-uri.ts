@@ -277,6 +277,8 @@ function parseSocks(line: string, index: number): ProxyNode | undefined {
 
 function parseHttpProxy(line: string, index: number): ProxyNode | undefined {
   const url = new URL(line);
+  // A web address in a notice is not a node: a proxy has no path, and names its port or its account.
+  if (url.pathname !== "/" || url.search || !(url.username || url.password || /^https?:\/\/[^/?#]*:\d+(?:[/#]|$)/.test(line))) return undefined;
   return stripUndefined({
     name: uriName(line, `${url.protocol === "https:" ? "https" : "http"}-${index + 1}`),
     type: "http",

@@ -1,6 +1,7 @@
 import JSON5 from "json5";
 
 import { ApiError } from "../api-error";
+import { metadataNamePattern } from "../policy-filters";
 import { readNode } from "./check-node";
 import { decodeBase64UrlText, stripUndefined } from "./codec";
 import { parseClientProxyLine } from "./parse-client-lines";
@@ -29,8 +30,19 @@ export function parseSourceYaml(content: string): unknown {
 
 export function parseSource(content: string): ParsedProxies {
   const parsed = parseProxies(decodeMaybeBase64(content));
-  if (parsed.nodes.length === 0) throw new ApiError(422, "no_nodes_found", "A source returned no supported nodes; the combined profile was not replaced");
+  if (parsed.nodes.length === 0) throw noNodes();
   return parsed;
+}
+
+/** An airport whose plan ended often answers with notice entries only; those are no nodes to publish. */
+export function parseRemoteSource(content: string): ParsedProxies {
+  const parsed = parseSource(content);
+  if (parsed.nodes.every((node) => metadataNamePattern.test(node.name))) throw noNodes();
+  return parsed;
+}
+
+function noNodes() {
+  return new ApiError(422, "no_nodes_found", "A source returned no supported nodes; the combined profile was not replaced");
 }
 
 function looksLikeStructuredSubscription(text: string) {

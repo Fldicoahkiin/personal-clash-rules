@@ -3,7 +3,7 @@ import { ApiError } from "../api-error";
 import type { SubscriptionNode } from "../node-transforms";
 import { metadataNamePattern } from "../policy-filters";
 import type { SubscriptionEnv } from "../types";
-import { parseSource, parseSourceYaml } from "./parse";
+import { parseRemoteSource, parseSource, parseSourceYaml } from "./parse";
 import { loadRemoteSubscriptionSources, maximumRemoteSources, type RemoteSubscriptionSource } from "./remote";
 import type { ProxyNode } from "./types";
 import { combineSubscriptionUsage, type RemoteSubscriptionMetadata, type SubscriptionUsage } from "./usage";
@@ -82,7 +82,7 @@ export async function normalizeSourceBundle(
   const remote = input.resolvedSources ?? await loadRemoteSubscriptionSources(env, input.subscriptionUrls, input.sourceUserAgent || "clash.meta", input.resourceLimits?.sourceBytes);
   if (remote.length !== input.subscriptionUrls.length) throw new ApiError(400, "invalid_source_snapshot", "Source snapshot does not match the configuration");
   const parsed = [
-    ...remote.map((source) => parseSource(source.content)),
+    ...remote.map((source) => parseRemoteSource(source.content)),
     ...input.nodes.map(parseSource),
   ];
   const sources = parsed.map(({ nodes }, index) => {

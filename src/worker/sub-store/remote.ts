@@ -1,7 +1,7 @@
 import { ApiError } from "../api-error";
 import { hashText } from "../secrets";
 import type { SubscriptionEnv } from "../types";
-import { parseSource } from "./parse";
+import { parseRemoteSource } from "./parse";
 import { remoteSubscriptionMetadata, type RemoteSubscriptionMetadata } from "./usage";
 
 // Adapted from realchendahuang/sub-store-cloudflare under AGPL-3.0.
@@ -189,7 +189,7 @@ export async function loadRemoteSubscriptionSources(
     }
     if (!source) {
       source = await readRemoteSource(url, userAgent, byteLimit);
-      parseSource(source.content);
+      parseRemoteSource(source.content);
       if (env.SUBSCRIPTIONS) {
         try { await env.SUBSCRIPTIONS.put(key, JSON.stringify({ savedAt: Date.now(), source }), { expirationTtl: 300 }); }
         catch { console.warn(JSON.stringify({ event: "subscription_source_cache_unavailable", operation: "write" })); }
