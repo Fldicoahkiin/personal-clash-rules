@@ -8,7 +8,7 @@ import { combineSubscriptionUsage, formatSubscriptionUserinfo, type Subscription
 // 卡片上的用量条 = 机场订阅 + 自建节点的月度合计。
 const origin = "https://example.com";
 const airportUsage = "upload=600000000000; download=1900000000000; total=4294967296000; expire=1900000000";
-const vpsUsage = { server: "203.0.113.10", month: "2026-11", txBytes: 107374182400, quotaBytes: 1073741824000 };
+const vpsUsage = { server: "203.0.113.10", month: new Date().toISOString().slice(0, 7), txBytes: 107374182400, quotaBytes: 1073741824000 };
 const nodeSource = { name: "自建", type: "node", value: "vless://{{UUID_n7qk2x4m}}@203.0.113.10:443?security=reality&sni=www.microsoft.com#self-hosted" };
 
 let client = 0;

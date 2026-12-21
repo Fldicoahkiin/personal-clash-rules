@@ -76,7 +76,7 @@ export async function readVpsUsage(env: SubscriptionEnv): Promise<VpsUsage | nul
     const usage = JSON.parse(raw) as { server?: unknown; txBytes?: unknown; quotaBytes?: unknown; month?: unknown };
     if (typeof usage.server !== "string" || !/^[\w.:-]{1,253}$/u.test(usage.server)
       || typeof usage.txBytes !== "number" || typeof usage.quotaBytes !== "number" || usage.quotaBytes <= 0
-      || typeof usage.month !== "string" || !/^\d{4}-(?:0[1-9]|1[0-2])$/u.test(usage.month)) return null;
+      || usage.month !== new Date().toISOString().slice(0, 7)) return null;
     return { server: usage.server, txBytes: usage.txBytes, quotaBytes: usage.quotaBytes, month: usage.month };
   } catch {
     return null;
