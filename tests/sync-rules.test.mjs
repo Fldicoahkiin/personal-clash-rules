@@ -40,6 +40,9 @@ describe("domestic rule sync", () => {
   it("retains supported domains and reports omitted regex rules instead of applying broad keywords", () => {
     expect(convertChinaDomains("# source\nDOMAIN-SUFFIX,douyin.com\nDOMAIN,lf3-static.bytednsdoc.com\nDOMAIN-REGEX,^test\\.cn$\nDOMAIN-SUFFIX,douyin.com"))
       .toEqual({ rules: ["DOMAIN-SUFFIX,douyin.com", "DOMAIN,lf3-static.bytednsdoc.com"], omitted: ["DOMAIN-REGEX,^test\\.cn$"] });
+    // A whole foreign top-level domain is an upstream mistake, not a domestic service.
+    expect(convertChinaDomains("DOMAIN-SUFFIX,cn\nDOMAIN-SUFFIX,ms\nDOMAIN-SUFFIX,com\nDOMAIN-SUFFIX,xn--fiqs8s"))
+      .toEqual({ rules: ["DOMAIN-SUFFIX,cn", "DOMAIN-SUFFIX,xn--fiqs8s"], omitted: ["DOMAIN-SUFFIX,ms", "DOMAIN-SUFFIX,com"] });
     for (const body of ["", "# empty", "<html>upstream error</html>", "DOMAIN-KEYWORD,microsoft", "DOMAIN-SUFFIX,example.com,DIRECT"]) {
       expect(() => convertChinaDomains(body), body).toThrow();
     }
@@ -100,7 +103,7 @@ describe("domestic rule sync", () => {
     vi.stubGlobal("fetch", vi.fn(async url => new Response(bodies[String(url).split("/").at(-1)] ?? "bilibili.com")));
     await syncRules(root);
     const content = await readFile(resolve(root, "public/rules/direct/china-domains.list"), "utf8");
-    expect(content).toContain("# Omitted 1 DOMAIN-REGEX");
+    expect(content).toContain("# Omitted 1 upstream rules");
     expect(content).toMatch(/# Source SHA-256: [a-f0-9]{64}/u);
     for (const domain of ["douyin.com", "xiaohongshu.com", "askdiandian.com", "amap.com", "dingtalk.com", "dingtalkapps.com", "snssdk.com", "taobao.com", "alipay.com", "alicdn.com", "jd.com"]) {
       expect(content).toContain(`DOMAIN-SUFFIX,${domain}\n`);

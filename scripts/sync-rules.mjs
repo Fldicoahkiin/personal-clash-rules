@@ -138,10 +138,13 @@ function renderRules({ name, title }, rules) {
 export function convertChinaDomains(content) {
   const rules = [];
   const omitted = [];
+// Suffixes that would send a whole foreign top-level domain direct; geosite:cn has carried `ms`.
+const foreignTopLevel = /^DOMAIN-SUFFIX,(?:(?!cn$)[a-z]{2}|com|net|org|info|app|dev)$/iu;
+
   for (const rawLine of content.split(/\r?\n/u)) {
     const line = rawLine.trim();
     if (!line || line.startsWith("#")) continue;
-    if (line.startsWith("DOMAIN-REGEX,")) omitted.push(line);
+    if (line.startsWith("DOMAIN-REGEX,") || foreignTopLevel.test(line)) omitted.push(line);
     else if (/^(?:DOMAIN|DOMAIN-SUFFIX),[a-z0-9_.-]+$/iu.test(line)) rules.push(line);
     else throw new Error(`Unsupported domestic domain rule: ${line}`);
   }
@@ -221,7 +224,7 @@ export async function syncRules(root = repositoryRoot) {
     "# Artifact license: GPL-3.0; source licenses: MetaCubeX/meta-rules-dat GPL-3.0, v2fly/domain-list-community MIT.",
     "# License texts: /rules/licenses/MetaCubeX-GPL-3.0.txt and /rules/licenses/v2fly-MIT.txt",
     ...[...provenance].flatMap(([url, hash]) => [`# Source: ${url}`, `# Source SHA-256: ${hash}`]),
-    `# Omitted ${omitted.length} DOMAIN-REGEX rules for the shared mobile/domain format:`,
+    `# Omitted ${omitted.length} upstream rules (DOMAIN-REGEX, which the shared formats lack, and whole foreign top-level domains):`,
     ...omitted.map(rule => `# ${rule}`),
   ];
   outputs.push(["public/rules/direct/china-domains.list", [...domesticHeader, ...domestic, ""].join("\n")]);

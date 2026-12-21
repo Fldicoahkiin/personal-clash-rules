@@ -23,7 +23,8 @@
 # Source SHA-256: edcafcc6d9cd8d50a9c89e731d33dcce4e4c09b45fa15877124478d46e194d5b
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/jd
 # Source SHA-256: 03a48dfe95eb53ea210f3edf629b2f0f711c535177cc92f7fb4521b97e84aee3
-# Omitted 3 DOMAIN-REGEX rules for the shared mobile/domain format:
+# Omitted 4 upstream rules (DOMAIN-REGEX, which the shared formats lack, and whole foreign top-level domains):
+# DOMAIN-SUFFIX,ms
 # DOMAIN-REGEX,.+\.awsdns-cn-[0-9][0-9]\.(biz|com|net|top)$
 # DOMAIN-REGEX,.+\.awsdns-cn-[0-9][a-e0-9]\.cn$
 # DOMAIN-REGEX,^.+-mihayo\.akamaized\.net$
@@ -71,7 +72,6 @@
 +.sohu
 +.sina
 +.shouji
-+.ms
 +.icbc
 +.full
 +.cn
