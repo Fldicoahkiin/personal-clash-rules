@@ -24,8 +24,8 @@ proxies:
       .toBe(43_200);
     expect(config.proxies).toHaveLength(1);
     expect(config["proxy-groups"]).toEqual(expect.arrayContaining([
-      expect.objectContaining({ name: "AUTO", "include-all": true }),
-      expect.objectContaining({ name: "ANIGAMER", proxies: expect.arrayContaining(["🇨🇳 台湾", "GLOBAL", "DIRECT", "AUTO"]), "include-all": true }),
+      expect.objectContaining({ name: "AUTO", proxies: ["TW-01"] }),
+      expect.objectContaining({ name: "ANIGAMER", proxies: expect.arrayContaining(["🇨🇳 台湾", "GLOBAL", "DIRECT", "AUTO", "TW-01"]) }),
     ]));
     expect(config["rule-providers"]).toMatchObject({
       "ai-openai": {
@@ -61,6 +61,13 @@ describe("Stash configuration from converted nodes", () => {
     expect(names).toContain("🇺🇸 美国");
     expect(names).not.toContain("🇯🇵 日本");
     for (const group of groups) expect(group.proxies ?? []).not.toContain("🇯🇵 日本");
+  });
+
+  it("sends ordinary lookups through the rules and direct domains to the domestic resolvers", async () => {
+    const { dns, rules } = parse(await produceTarget({} as SubscriptionEnv, nodes, "stash-config"));
+    expect(dns).toMatchObject({ "follow-rule": true, nameserver: ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"] });
+    expect(dns["nameserver-policy"]["rule-set:china-domains"]).toEqual(["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]);
+    expect(rules.slice(0, 2)).toEqual(["IP-CIDR,1.1.1.1/32,AUTO,no-resolve", "IP-CIDR,8.8.8.8/32,AUTO,no-resolve"]);
   });
 
   it("uses process-name rules in place of the regex form Stash does not list", async () => {

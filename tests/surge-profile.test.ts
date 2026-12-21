@@ -18,7 +18,7 @@ describe("Surge-compatible profiles", () => {
     expect(output).toContain("[Proxy]\nUS-01 = ss, us.example.com");
     expect(output).toContain("[Proxy Group]\nGLOBAL = select, AUTO");
     expect(output).not.toContain("🖐 手动选择");
-    expect(output).toContain("AI = select, GLOBAL, AUTO, 🇺🇸 美国固定 IP, 🇺🇸 美国, 🇯🇵 日本, 🇸🇬 新加坡, 🇭🇰 香港, 🇨🇳 台湾, 🇰🇷 韩国, 🇪🇺 欧洲, DIRECT, include-all-proxies=true");
+    expect(output).toContain("AI = select, GLOBAL, AUTO, 🇺🇸 美国固定 IP, 🇺🇸 美国, DIRECT, include-all-proxies=true");
     expect(output).toContain(
       "RULE-SET,https://rules.flacier.com/rules/ai/openai.list,AI,update-interval=43200",
     );
@@ -31,8 +31,33 @@ describe("Surge-compatible profiles", () => {
 
     expect(output).toContain("#!MANAGED-CONFIG __FLACIER_SUBSCRIPTION_URL__ interval=43200");
     expect(output).toContain("[Proxy]\nUS-01 = ss, us.example.com");
-    expect(output).toContain("ANIGAMER = select, 🇨🇳 台湾, GLOBAL, AUTO");
-    expect(output).toContain("FINAL,DEFAULT,dns-failed");
+    expect(output).toContain("ANIGAMER = select, GLOBAL, AUTO");
+    expect(output.trimEnd().endsWith("FINAL,DEFAULT")).toBe(true);
+  });
+
+  it("sends Surge's ordinary lookups through the nodes and direct domains to AliDNS", () => {
+    const output = createSurgeProfile(nodeResource);
+
+    expect(output).toContain("encrypted-dns-server = https://1.1.1.1/dns-query, https://8.8.8.8/dns-query\nencrypted-dns-follow-outbound-mode = true");
+    expect(output).toContain("[Rule]\nIP-CIDR,1.1.1.1/32,AUTO,no-resolve\nIP-CIDR,8.8.8.8/32,AUTO,no-resolve\nIP-CIDR,223.5.5.5/32,DIRECT,no-resolve");
+    expect(output).toContain("RULE-SET:https://rules.flacier.com/rules/direct/china-domains.list = server:https://223.5.5.5/dns-query");
+  });
+
+  it("maps node hostnames to a plain DNS server, without which Surge would send DoH direct", () => {
+    const output = createSurgeProfile(`${nodeResource}\nJP-01 = ss, 192.0.2.10, 443, encrypt-method=aes-128-gcm, password=test`);
+
+    expect(output).toContain("[Host]\nus.example.com = server:223.5.5.5\n");
+    expect(output).not.toContain("192.0.2.10 = server");
+  });
+
+  it("keeps Surfboard from looking up domains headed for a proxy", () => {
+    const output = createSurfboardProfile(nodeResource);
+    const addressRules = output.split("\n").filter((line) => /^(IP-CIDR6?|GEOIP),/u.test(line));
+
+    expect(output).toContain("encrypted-dns-server = https://223.5.5.5/dns-query, https://1.12.12.12/dns-query");
+    expect(addressRules).toContain("GEOIP,CN,DIRECT,no-resolve");
+    expect(addressRules.filter((line) => !line.endsWith(",no-resolve"))).toEqual([]);
+    expect(output).not.toContain("/private-ip.list");
   });
 
   it("rejects a profile fragment with sections instead of proxy lines", () => {
@@ -115,7 +140,7 @@ describe("Surge and Surfboard lines from converted nodes", () => {
   });
 
   it("gives Surfboard http test URLs and region filters that match the whole name", async () => {
-    const output = await produceTarget({} as SubscriptionEnv, nodes, "surfboard-config");
+    const output = await produceTarget({} as SubscriptionEnv, [...nodes, { ...nodes[5], name: "🇺🇸 美国 01" }], "surfboard-config");
     expect(output).toContain("proxy-test-url = http://cp.cloudflare.com/generate_204");
     expect(output).toContain("internet-test-url = http://cp.cloudflare.com/generate_204");
     const usGroup = output.split("\n").find((line) => line.startsWith("🇺🇸 美国 = "))!;

@@ -81,7 +81,7 @@ describe("createSingBoxProfile", () => {
       final: "DEFAULT",
       auto_detect_interface: true,
       default_http_client: "rule-download",
-      default_domain_resolver: "local",
+      default_domain_resolver: "domestic",
       rules: expect.arrayContaining([
         { rule_set: ["ai-openai"], action: "route", outbound: "AI" },
       ]),
@@ -95,6 +95,23 @@ describe("createSingBoxProfile", () => {
         },
       ]),
     }));
+  });
+
+  it("resolves in routing order, so services that are proxied never reach the domestic resolver", () => {
+    const { dns } = JSON.parse(createSingBoxProfile(JSON.stringify({ outbounds: [{ type: "shadowsocks", tag: "US-01" }] })));
+    const servers = Object.fromEntries(dns.rules.flatMap(({ rule_set: names = [], server }: { rule_set?: string[]; server: string }) => names.map((name) => [name, server])));
+    const order = dns.rules.flatMap(({ rule_set: names = [] }: { rule_set?: string[] }) => names);
+
+    expect(dns.final).toBe("proxied");
+    expect(dns.servers).toContainEqual({ type: "https", tag: "proxied", server: "1.1.1.1", detour: "AUTO" });
+    expect(servers).toMatchObject({ "china-domains": "domestic", "china-exceptions": "proxied", "private-domain": "local" });
+    expect(order.indexOf("china-exceptions")).toBeLessThan(order.indexOf("china-domains"));
+  });
+
+  it("refuses IPv6 connections instead of letting them leave around the TUN", () => {
+    const { inbounds, route } = JSON.parse(createSingBoxProfile(JSON.stringify({ outbounds: [{ type: "shadowsocks", tag: "US-01" }] })));
+    expect(inbounds[0].address).toContain("fdfe:dcba:9876::1/126");
+    expect(route.rules).toContainEqual({ ip_version: 6, action: "reject" });
   });
 
   it("rejects a node resource without usable outbounds", () => {

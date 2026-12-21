@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 
 import { countTargetCompatibleNodes, produceTarget } from "../src/worker/sub-store/produce";
 import type { OutputTarget, SubscriptionEnv } from "../src/worker/types";
@@ -70,4 +71,17 @@ describe("share links", () => {
 it("keeps two nodes apart when their names clean to the same text", async () => {
   const output = await produceTarget({} as SubscriptionEnv, [{ ...trojan, name: "香港,01" }, { ...trojan, name: "香港 01" }], "surge");
   expect(output.split("\n").map((line) => line.split("=")[0])).toEqual(["香港 01", "香港 01 · 2"]);
+});
+
+it("lists a self-hosted node in the fixed-IP exit under the name the client shows", async () => {
+  const own = "[DigitalOcean] 美国 · 192.0.2.50";
+  const output = await produceTarget({} as SubscriptionEnv, [trojan, { ...trojan, name: own }], "surge-config", "flacier", 6, "doh", undefined, undefined, false, [own]);
+  expect(output).toContain("🇺🇸 美国固定 IP = select, DigitalOcean 美国 · 192.0.2.50\n");
+});
+
+it("lists the VPS usage last in the Mihomo fixed-IP exit, so the exit starts on a real node", async () => {
+  const usage = JSON.stringify({ server: trojan.server, txBytes: 2 ** 30, quotaBytes: 2 ** 40, month: new Date().toISOString().slice(0, 7) });
+  const env = { SUBSCRIPTIONS: { get: async () => usage } } as unknown as SubscriptionEnv;
+  const groups = parse(await produceTarget(env, [trojan], "mihomo-config", "flacier", 6, "doh", undefined, undefined, true, [trojan.name]))["proxy-groups"];
+  expect(groups.find(({ name }: { name: string }) => name === "🇺🇸 美国固定 IP").proxies).toEqual(["Node", "📊 VPS 本月 1.0 / 1024 GiB"]);
 });

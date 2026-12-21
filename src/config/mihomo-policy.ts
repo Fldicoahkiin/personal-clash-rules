@@ -353,12 +353,12 @@ export const mihomoAiUdpRefusals = mihomoRules.flatMap(aiUdpRefusal);
 // HTTP show one address; when that exit cannot carry UDP the STUN is refused rather than sent out of a second exit.
 // The Claude app keeps one exit, so its STUN is refused outright. The patterns avoid parentheses inside AND rules.
 const stunPorts = "3478/5349/19302-19309";
-const browserProcessPattern = [
+export const browserProcessPatterns = [
   "^firefox$", "^firefox\\.exe$", "^plugin-container$", "^plugin-container\\.exe$",
   "^Google Chrome Helper", "^chrome\\.exe$", "^Microsoft Edge Helper", "^msedge\\.exe$",
   "^Brave Browser Helper", "^brave\\.exe$", "^com\\.apple\\.WebKit\\.",
-].join("|");
-const browserStun = `(NETWORK,UDP),(DST-PORT,${stunPorts}),(PROCESS-NAME-REGEX,${browserProcessPattern})`;
+];
+const browserStun = `(NETWORK,UDP),(DST-PORT,${stunPorts}),(PROCESS-NAME-REGEX,${browserProcessPatterns.join("|")})`;
 export const mihomoStunRules = [
   `AND,(${browserStun}),DEFAULT`,
   `AND,(${browserStun}),REJECT`,

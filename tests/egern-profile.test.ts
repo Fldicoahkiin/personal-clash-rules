@@ -55,6 +55,16 @@ proxies:
   });
 });
 
+describe("Egern DNS", () => {
+  const { dns, rules } = parse(createEgernProfile("proxies: [{shadowsocks: {name: US-01}}]"));
+
+  it("answers direct domains from the domestic resolvers and everything unmatched through a proxy", () => {
+    expect(dns.forward).toContainEqual({ proxy_rule_set: { match: "https://rules.flacier.com/rules/direct/china-domains.list", value: "domestic", update_interval: 21_600 } });
+    expect(dns.forward.at(-1)).toEqual({ domain_wildcard: { match: "*", value: "proxied" } });
+    expect(rules[0]).toEqual({ ip_cidr: { match: "1.1.1.1/32", policy: "AUTO", no_resolve: true } });
+  });
+});
+
 describe("Egern configuration from converted nodes", () => {
   const nodes = [
     { name: "SS", type: "ss", server: "192.0.2.10", port: 8388, cipher: "aes-128-gcm", password: "pass", udp: true },

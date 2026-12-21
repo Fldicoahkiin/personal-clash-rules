@@ -92,6 +92,7 @@ async function usageNodeFor(env: SubscriptionEnv, nodes: SubscriptionNode[]): Pr
 }
 
 const textNameTargets = new Set<OutputTarget>(["surge", "surge-config", "surfboard", "surfboard-config", "loon", "loon-config"]);
+const renderedConfigTargets = new Set<OutputTarget>(["stash-config", "surge-config", "surfboard-config", "loon-config", "egern-config", "sing-box-config"]);
 
 export async function produceTarget(
   _env: SubscriptionEnv,
@@ -107,28 +108,31 @@ export async function produceTarget(
 ): Promise<string> {
   // 规则型输出（.conf）只用节点名，不需要这条展示节点。
   const usageNode = includeUsageNode && target !== "shadowrocket-config" ? await usageNodeFor(_env, nodes) : null;
-  const withUsage = usageNode ? [usageNode, ...nodes] : nodes;
+  const isRenderedConfig = renderedConfigTargets.has(target);
+  // Mihomo sorts the members it collects by name; these clients keep the written order and start from the first one.
+  const withUsage = !usageNode ? nodes : isRenderedConfig ? [...nodes, usageNode] : [usageNode, ...nodes];
   const compatible = (withUsage as ProxyNode[]).filter((node) => isTargetCompatible(node, target));
   const supported = textNameTargets.has(target) ? withTextNames(compatible) : compatible;
   if (supported.length === 0) {
     throw new ApiError(422, "target_unsupported", `${target} could not represent the normalized nodes`);
   }
   // These renderers only translate the Flacier policy set; other presets would silently become Flacier rules.
-  if (rulePreset !== "flacier" && ["stash-config", "surge-config", "surfboard-config", "loon-config", "egern-config", "sing-box-config"].includes(target)) {
+  if (rulePreset !== "flacier" && isRenderedConfig) {
     throw new ApiError(422, "rule_preset_requires_mihomo", `${target} only supports the Flacier rule preset`);
   }
+  // 固定 IP 出口的最后一项也显示用量：VPS 就是这组的出口。选中它连接会失败，名字随用量变，刷新后回到第一项。
+  const ownNames = usageNode && selfHosted?.length ? [...selfHosted, usageNode.name] : selfHosted;
+  const fixedExit = ownNames?.flatMap((name) => supported[compatible.findIndex((node) => node.name === name)]?.name ?? []);
   if (isMihomoConfigTarget(target)) {
-    // 固定 IP 出口的最后一项也显示用量：VPS 就是这组的出口。选中它连接会失败，名字随用量变，刷新后回到第一项。
-    const fixedExit = usageNode && selfHosted?.length ? [...selfHosted, usageNode.name] : selfHosted;
     return createMihomoProfile(stringifyYaml({ proxies: supported }), rulePreset, updateIntervalHours, dnsMode, upstreamConfig, dnsSettings, fixedExit);
   }
   if (target === "shadowrocket-config") return createShadowrocketProfile(supported.map(node => node.name), rulePreset, dnsMode, dnsSettings);
-  if (target === "stash-config") return createStashProfile(stringifyYaml({ proxies: supported }), updateIntervalHours);
-  if (target === "surge-config") return createSurgeProfile(renderSurgeProxies(supported), updateIntervalHours);
-  if (target === "surfboard-config") return createSurfboardProfile(renderSurfboardProxies(supported), updateIntervalHours);
-  if (target === "loon-config") return createLoonProfile(renderLoonProxies(supported), updateIntervalHours);
-  if (target === "egern-config") return createEgernProfile(renderEgernYaml(supported), updateIntervalHours);
-  if (target === "sing-box-config") return createSingBoxProfile(renderSingBoxNodeResource(supported), updateIntervalHours);
+  if (target === "stash-config") return createStashProfile(stringifyYaml({ proxies: supported }), updateIntervalHours, fixedExit);
+  if (target === "surge-config") return createSurgeProfile(renderSurgeProxies(supported), updateIntervalHours, fixedExit);
+  if (target === "surfboard-config") return createSurfboardProfile(renderSurfboardProxies(supported), updateIntervalHours, fixedExit);
+  if (target === "loon-config") return createLoonProfile(renderLoonProxies(supported), updateIntervalHours, fixedExit);
+  if (target === "egern-config") return createEgernProfile(renderEgernYaml(supported), updateIntervalHours, fixedExit);
+  if (target === "sing-box-config") return createSingBoxProfile(renderSingBoxNodeResource(supported), updateIntervalHours, fixedExit);
   if (target === "mihomo" || target === "clash" || target === "stash") return stringifyYaml({ proxies: supported });
   if (target === "surge") return renderSurgeProxies(supported);
   if (target === "surfboard") return renderSurfboardProxies(supported);

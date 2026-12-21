@@ -111,7 +111,14 @@ describe("Loon lines from converted nodes", () => {
     const local = output.split("[Rule]\n")[1].split("\n\n")[0].split("\n");
     expect(local).toContain("DOMAIN-SUFFIX,alipay.com,DIRECT");
     expect(local).toContain("IP-CIDR,117.131.49.0/24,DIRECT,no-resolve");
-    expect(local).toContain("GEOIP,CN,DIRECT");
+    expect(local).toContain("GEOIP,CN,DIRECT,no-resolve");
     expect(local.at(-1)).toBe("FINAL,DEFAULT");
+  });
+
+  it("writes address lists into the local rules, where they keep no-resolve", async () => {
+    const [local, remote] = (await produceTarget({} as SubscriptionEnv, nodes, "loon-config")).split("[Rule]\n")[1].split("[Remote Rule]\n");
+    expect(local).toContain("IP-CIDR,192.168.0.0/16,DIRECT,no-resolve");
+    expect(local).toContain("IP-CIDR,160.79.104.0/23,CLAUDE,no-resolve");
+    expect(remote).not.toMatch(/private-ip|ai-anthropic-ip/u);
   });
 });

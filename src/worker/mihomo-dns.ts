@@ -14,7 +14,7 @@ const realAddressDomains = [...tencentMediaDomains, ...bankDomains];
 // Tailscale's network extension connects from the physical interface, outside the TUN, so a fake IP never answers it.
 // These get real answers from the proxied resolvers, like any other proxied lookup.
 // MagicDNS names under ts.net are answered by Tailscale's own resolver; a fake IP would send them into the TUN instead.
-const tailscaleDomains = ["tailscale.com", "tailscale.io", "ts.net"].map(domain => `+.${domain}`);
+export const tailscaleDomains = ["tailscale.com", "tailscale.io", "ts.net"].map(domain => `+.${domain}`);
 
 export function dnsProxyGroup(providerNames: string[] = []) {
   return {
