@@ -33,10 +33,11 @@ export function renderEgernYaml(proxies: ProxyNode[]) {
   return stringifyYaml({ proxies: list });
 }
 
-function toSurgeProxyLine(proxy: ProxyNode) {
+function toSurgeProxyLine(proxy: ProxyNode, client: "surge" | "surfboard" = "surge") {
   const name = sanitizeTextProxyName(proxy.name);
   const base = `${name}=${surgeType(proxy)},${proxy.server},${proxy.port}`;
   const entries = commonTextOptions(proxy);
+  entries.push(["server-cert-fingerprint-sha256", certFingerprint(proxy)]);
 
   if (proxy.type === "ss") {
     entries.unshift(["encrypt-method", proxy.cipher || "none"], ["password", proxy.password]);
@@ -44,8 +45,23 @@ function toSurgeProxyLine(proxy: ProxyNode) {
     return joinTextProxy(base, entries);
   }
   if (proxy.type === "vmess") {
-    entries.unshift(["username", proxy.uuid], ["encrypt-method", proxy.cipher || "auto"], ["tls", proxy.tls], ["sni", proxy.servername]);
+    // alterId 0 is the AEAD handshake; Surge defaults vmess-aead to false.
+    entries.unshift(
+      ["username", proxy.uuid], ["encrypt-method", surgeVmessCipher(proxy.cipher)], ["tls", proxy.tls], ["sni", proxy.servername],
+      ["vmess-aead", Number(proxy.alterId ?? 0) === 0 ? true : undefined],
+    );
     appendWsOptions(entries, proxy, "surge");
+    return joinTextProxy(base, entries);
+  }
+  if (proxy.type === "vless") {
+    const realityOpts = proxy["reality-opts"] as Record<string, unknown> | undefined;
+    const grpcOpts = proxy["grpc-opts"] as { "grpc-service-name"?: unknown } | undefined;
+    entries.unshift(
+      ["username", proxy.uuid], ["flow", proxy.flow], ["sni", proxy.servername], ["tls", realityOpts ? undefined : proxy.tls],
+      ["reality-public-key", realityOpts?.["public-key"]], ["reality-short-id", realityOpts?.["short-id"]],
+    );
+    appendWsOptions(entries, proxy, "surge");
+    if (proxy.network === "grpc") entries.push(["grpc", true], ["grpc-service-name", grpcOpts?.["grpc-service-name"]]);
     return joinTextProxy(base, entries);
   }
   if (proxy.type === "trojan") {
@@ -53,12 +69,18 @@ function toSurgeProxyLine(proxy: ProxyNode) {
     return joinTextProxy(base, entries);
   }
   if (proxy.type === "http" || proxy.type === "socks5") {
+    // Surfboard documents credentials only as positional fields.
+    if (client === "surfboard") {
+      entries.unshift(["sni", proxy.sni || proxy.servername]);
+      const credentials = proxy.username ? `,${formatTextOptionValue(proxy.username)},${formatTextOptionValue(proxy.password ?? "")}` : "";
+      return joinTextProxy(`${base}${credentials}`, entries);
+    }
     entries.unshift(["username", proxy.username], ["password", proxy.password], ["tls", proxy.tls], ["sni", proxy.sni || proxy.servername]);
     return joinTextProxy(base, entries);
   }
   if (proxy.type === "hysteria2") {
     entries.unshift(["password", proxy.password], ["sni", proxy.sni]);
-    if (proxy.obfs) entries.push(["obfs", proxy.obfs], ["obfs-password", proxy["obfs-password"]]);
+    if (proxy.obfs === "salamander") entries.push(["salamander-password", proxy["obfs-password"]]);
     return joinTextProxy(base, entries);
   }
   if (proxy.type === "tuic") {
@@ -66,7 +88,9 @@ function toSurgeProxyLine(proxy: ProxyNode) {
     return joinTextProxy(`${name}=tuic-v5,${proxy.server},${proxy.port}`, entries);
   }
   if (proxy.type === "anytls") {
-    entries.unshift(["password", proxy.password], ["sni", proxy.sni || proxy.servername]);
+    entries.unshift(["sni", proxy.sni || proxy.servername]);
+    if (client === "surfboard") return joinTextProxy(`${base},${formatTextOptionValue(proxy.password ?? "")}`, entries);
+    entries.unshift(["password", proxy.password]);
     return joinTextProxy(base, entries);
   }
   if (proxy.type === "snell") {
@@ -77,9 +101,21 @@ function toSurgeProxyLine(proxy: ProxyNode) {
 }
 
 function toSurfboardProxyLine(proxy: ProxyNode) {
-  return ["ss", "vmess", "trojan", "http", "socks5"].includes(proxy.type)
-    ? toSurgeProxyLine(proxy)
+  return ["ss", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "tuic", "anytls"].includes(proxy.type)
+    ? toSurgeProxyLine(proxy, "surfboard")
     : undefined;
+}
+
+// VLESS transports each client documents: Surge adds gRPC to TCP and WebSocket.
+export function surgeFamilyCanRepresent(proxy: ProxyNode, client: "surge" | "surfboard"): boolean {
+  if (proxy.type !== "vless") return true;
+  return [undefined, "", "tcp", "ws", ...(client === "surge" ? ["grpc"] : [])].includes(proxy.network as string | undefined);
+}
+
+// Surge lists aes-128-gcm and chacha20-ietf-poly1305; other VMess ciphers fall back to its default.
+function surgeVmessCipher(cipher: unknown) {
+  if (cipher === "aes-128-gcm") return cipher;
+  return cipher === "chacha20-poly1305" || cipher === "chacha20-ietf-poly1305" ? "chacha20-ietf-poly1305" : undefined;
 }
 
 function surgeType(proxy: ProxyNode) {
@@ -259,7 +295,8 @@ function appendWsOptions(entries: Array<[string, unknown]>, proxy: ProxyNode, ta
   const wsOpts = proxy["ws-opts"] as { path?: unknown; headers?: Record<string, unknown> } | undefined;
   if (proxy.network !== "ws") return;
   if (target === "surge") {
-    entries.push(["ws", true], ["ws-path", wsOpts?.path || "/"], ["ws-headers", wsHeaderHost(wsOpts)]);
+    const host = wsHeaderHost(wsOpts);
+    entries.push(["ws", true], ["ws-path", wsOpts?.path || "/"], ["ws-headers", host ? `Host:${host}` : undefined]);
   } else {
     entries.push(["path", wsOpts?.path || "/"], ["host", wsHeaderHost(wsOpts)]);
   }

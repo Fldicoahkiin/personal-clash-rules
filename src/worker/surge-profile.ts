@@ -32,7 +32,13 @@ function readProxyLines(input: string, client: "Surge" | "Surfboard"): string {
   return lines.join("\n");
 }
 
-function surgeGroupLine(source: (typeof mihomoProxyGroups)[number]): string {
+// Surfboard applies policy-regex-filter to the whole name, so a search pattern is padded to match it.
+function fullMatch(filter: string): string {
+  const flag = filter.startsWith("(?i)") ? "(?i)" : "";
+  return `${flag}.*(?:${filter.slice(flag.length)}).*`;
+}
+
+function surgeGroupLine(source: (typeof mihomoProxyGroups)[number], client: "Surge" | "Surfboard"): string {
   const group = source as SurgeGroup;
   const members = [...(group.proxies ?? [])];
   const parameters: string[] = [];
@@ -40,7 +46,7 @@ function surgeGroupLine(source: (typeof mihomoProxyGroups)[number]): string {
     parameters.push("include-all-proxies=true");
   }
   if (group.filter) {
-    parameters.push(`policy-regex-filter=${group.filter}`);
+    parameters.push(`policy-regex-filter=${client === "Surfboard" ? fullMatch(group.filter) : group.filter}`);
   } else if (group["include-all"]) {
     parameters.push("policy-regex-filter=(?i)^(?!.*(剩余|流量|到期|官网|客服|订阅)).*$");
   }
@@ -85,6 +91,7 @@ function createProfile(
   updateIntervalHours: number,
 ): string {
   const updateIntervalSeconds = updateIntervalHours * 3600;
+  const testUrl = `${client === "Surfboard" ? "http" : "https"}://cp.cloudflare.com/generate_204`;
   const sections = [
     `#!MANAGED-CONFIG ${managedProfileUrlPlaceholder} interval=${updateIntervalSeconds} strict=false`,
     "",
@@ -92,15 +99,16 @@ function createProfile(
     "loglevel = notify",
     "dns-server = system, 1.1.1.1",
     "ipv6 = true",
-    "internet-test-url = https://cp.cloudflare.com/generate_204",
-    "proxy-test-url = https://cp.cloudflare.com/generate_204",
+    // Surfboard tests only over http.
+    `internet-test-url = ${testUrl}`,
+    `proxy-test-url = ${testUrl}`,
     "test-timeout = 5",
     "",
     "[Proxy]",
     readProxyLines(nodeResource, client),
     "",
     "[Proxy Group]",
-    ...mihomoProxyGroups.map(surgeGroupLine),
+    ...mihomoProxyGroups.map((group) => surgeGroupLine(group, client)),
     "",
     "[Rule]",
     "PROCESS-NAME,codex,AI",
