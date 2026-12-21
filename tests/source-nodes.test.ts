@@ -47,8 +47,30 @@ describe("Shadowsocks links", () => {
   });
 });
 
-describe("links nothing can read", () => {
-  it("count as skipped", async () => {
+describe("link variants", () => {
+  it.each([
+    ["an IPv6 server", `vless://${uuid}@[2001:db8::1]:443?security=tls#Demo`, { server: "2001:db8::1", port: 443 }],
+    ["a Hysteria2 port list", "hysteria2://secret@node.example:443,20000-30000/?sni=a.example#Demo", { port: 443, ports: "443,20000-30000" }],
+    ["a Hysteria2 port range", "hy2://secret@node.example:20000-30000#Demo", { port: 20000, ports: "20000-30000" }],
+    ["raw as TCP", `vless://${uuid}@node.example:443?security=tls&type=raw#Demo`, { network: "tcp" }],
+    ["HTTP upgrade", `vless://${uuid}@node.example:443?security=tls&type=httpupgrade&path=%2Fup&host=cdn.example#Demo`,
+      { network: "ws", "ws-opts": { path: "/up", headers: { Host: "cdn.example" }, "v2ray-http-upgrade": true } }],
+    ["XHTTP", `vless://${uuid}@node.example:443?security=tls&type=xhttp&path=%2Fx&host=cdn.example&mode=packet-up#Demo`,
+      { network: "xhttp", "xhttp-opts": { path: "/x", host: "cdn.example", mode: "packet-up" } }],
+    ["HTTP/2", `vless://${uuid}@node.example:443?security=tls&type=http&path=%2Fh&host=cdn.example#Demo`, { network: "h2", "h2-opts": { path: "/h", host: ["cdn.example"] } }],
+    ["VLESS without a security field as plain", `vless://${uuid}@node.example:80?type=ws#Demo`, { tls: false }],
+    ["a bare percent sign in a name", `vless://${uuid}@node.example:443?security=tls#Demo 50% off`, { name: "Demo 50% off" }],
+    ["an upper-case scheme", "TROJAN://secret@node.example:443#Demo", { type: "trojan" }],
+    ["a vmess gRPC service", vmess({ net: "grpc", path: "svc" }), { network: "grpc", "grpc-opts": { "grpc-service-name": "svc" } }],
+    ["vmess HTTP/2", vmess({ net: "h2", path: "/h", host: "cdn.example" }), { network: "h2", "h2-opts": { path: "/h", host: ["cdn.example"] } }],
+    ["vmess ALPN", vmess({ net: "tcp", alpn: "h2,http/1.1" }), { alpn: ["h2", "http/1.1"] }],
+    ["both WireGuard addresses", `wireguard://${encodeURIComponent(btoa("k".repeat(32)))}@node.example:51820?publickey=${encodeURIComponent(btoa("p".repeat(32)))}&address=10.0.0.2/32,fd00::2/128&reserved=1,2,3#Demo`,
+      { ip: "10.0.0.2/32", ipv6: "fd00::2/128", reserved: [1, 2, 3] }],
+  ])("reads %s", async (_, link, expected) => {
+    expect((await convertNodes(link)).nodes[0]).toMatchObject(expected);
+  });
+
+  it("counts links it cannot read as skipped", async () => {
     const { nodeStats } = await convertNodes("trojan://secret@node.example:443#One\nsnell://secret@node.example:443#Two\nvmess://broken#Three");
     expect(nodeStats).toEqual({ read: 3, output: 1, skipped: 2 });
   });

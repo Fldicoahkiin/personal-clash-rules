@@ -4,6 +4,7 @@ import type { ProxyNode } from "./types";
 // Adapted from realchendahuang/sub-store-cloudflare under AGPL-3.0.
 export function parseProxyUri(line: string, index: number): ProxyNode | undefined {
   try {
+    line = line.replace(/^[a-z][a-z0-9+.-]*:\/\//i, (scheme) => scheme.toLowerCase());
     if (line.startsWith("vless://")) return parseVless(line, index);
     if (line.startsWith("anytls://")) return parseAnytls(line, index);
     if (line.startsWith("hysteria://") || line.startsWith("hy://")) return parseHysteria(line, index);
@@ -36,14 +37,33 @@ function uriName(line: string, fallback: string) {
   return decodeUriText(start === -1 ? "" : line.slice(start + 1)) || fallback;
 }
 
+type LinkTransport = { type?: string; headerType?: string; path?: string; host?: string; serviceName?: string; mode?: string };
+
+// Links use Xray's transport names: "raw" is plain TCP and "http" is HTTP/2. Mihomo reaches HTTP upgrade through ws.
+function mihomoTransport({ type, headerType, path, host, serviceName, mode }: LinkTransport) {
+  const network = !type || type === "raw" ? "tcp" : type;
+  if (network === "ws" || network === "httpupgrade") {
+    return { network: "ws", "ws-opts": stripUndefined({
+      path: path || "/", headers: host === undefined ? {} : { Host: host }, "v2ray-http-upgrade": network === "httpupgrade" || undefined,
+    }) };
+  }
+  if (network === "grpc") return { network, "grpc-opts": { "grpc-service-name": serviceName || "" } };
+  if (network === "http" || network === "h2") return { network: "h2", "h2-opts": stripUndefined({ path: path || "/", host: commaList(host || null) }) };
+  if (network === "tcp" && headerType === "http") return { network: "http", "http-opts": { path: [path || "/"], headers: host ? { Host: [host] } : {} } };
+  if (network === "xhttp") return { network, "xhttp-opts": stripUndefined({ path, host, mode }) };
+  return { network };
+}
+
 function parseUriTransport(params: URLSearchParams) {
-  const network = params.get("type") || "tcp";
+  const read = (key: string) => params.get(key) || undefined;
+  const { network, ...options } = mihomoTransport({
+    type: read("type"), headerType: read("headerType"), path: read("path"), host: read("host"), serviceName: read("serviceName"), mode: read("mode"),
+  });
   return stripUndefined({
     network,
     alpn: commaList(params.get("alpn")),
     "skip-cert-verify": boolParam(params.get("insecure") || params.get("allowInsecure")),
-    "ws-opts": network === "ws" ? { path: params.get("path") || "/", headers: stripUndefined({ Host: params.get("host") || undefined }) } : undefined,
-    "grpc-opts": network === "grpc" ? { "grpc-service-name": params.get("serviceName") || "" } : undefined,
+    ...options,
   });
 }
 
@@ -52,14 +72,14 @@ function parseVless(line: string, index: number): ProxyNode {
   const params = url.searchParams;
   const publicKey = params.get("pbk") || params.get("public-key");
   const shortId = params.get("sid") || params.get("short-id");
-  const security = params.get("security") || (publicKey ? "reality" : "tls");
+  const security = params.get("security") || (publicKey ? "reality" : "none");
 
   return stripUndefined({
-    name: decodeURIComponent(url.hash.slice(1) || `vless-${index + 1}`),
+    name: uriName(line, `vless-${index + 1}`),
     type: "vless",
     server: url.hostname,
     port: Number(url.port || 443),
-    uuid: decodeURIComponent(url.username),
+    uuid: decodeUriText(url.username),
     udp: true,
     flow: params.get("flow") || undefined,
     tls: security !== "none",
@@ -75,11 +95,11 @@ function parseAnytls(line: string, index: number): ProxyNode {
   const url = new URL(line);
   const params = url.searchParams;
   return stripUndefined({
-    name: decodeURIComponent(url.hash.slice(1) || `anytls-${index + 1}`),
+    name: uriName(line, `anytls-${index + 1}`),
     type: "anytls",
     server: url.hostname,
     port: Number(url.port || 443),
-    password: decodeURIComponent(url.username),
+    password: decodeUriText(url.username),
     sni: params.get("sni") || params.get("peer") || undefined,
     "skip-cert-verify": boolParam(params.get("insecure") || params.get("allowInsecure")),
     "client-fingerprint": params.get("fp") || "chrome",
@@ -87,19 +107,22 @@ function parseAnytls(line: string, index: number): ProxyNode {
 }
 
 function parseHysteria2(line: string, index: number): ProxyNode {
-  const url = new URL(line.replace(/^hy2:\/\//, "hysteria2://"));
+  // The port may be a list with ranges to hop over, which URL does not accept.
+  const hopping = line.match(/^([^/]+:\/\/[^/?#]*:)(\d+[-,][\d,-]*)(?=[/?#]|$)/);
+  const single = hopping ? `${hopping[1]}${parseInt(hopping[2], 10)}${line.slice(hopping[0].length)}` : line;
+  const url = new URL(single.replace(/^hy2:\/\//, "hysteria2://"));
   const params = url.searchParams;
   return stripUndefined({
-    name: decodeURIComponent(url.hash.slice(1) || `hysteria2-${index + 1}`),
+    name: uriName(line, `hysteria2-${index + 1}`),
     type: "hysteria2",
     server: url.hostname,
     port: Number(url.port || 443),
-    password: decodeURIComponent(url.password ? `${url.username}:${url.password}` : url.username),
+    password: decodeUriText(url.password ? `${url.username}:${url.password}` : url.username),
     sni: params.get("sni") || params.get("peer") || undefined,
     "skip-cert-verify": boolParam(params.get("insecure") || params.get("allowInsecure")),
     obfs: params.get("obfs") || undefined,
     "obfs-password": params.get("obfs-password") || params.get("salamander-password") || undefined,
-    ports: params.get("mport") || undefined,
+    ports: hopping?.[2] || params.get("mport") || undefined,
     fingerprint: params.get("pinSHA256") || undefined,
     "hop-interval": numberOrUndefined(params.get("hop-interval")),
     alpn: commaList(params.get("alpn")),
@@ -110,11 +133,11 @@ function parseHysteria(line: string, index: number): ProxyNode {
   const url = new URL(line.replace(/^hy:\/\//, "hysteria://"));
   const params = url.searchParams;
   return stripUndefined({
-    name: decodeURIComponent(url.hash.slice(1) || `hysteria-${index + 1}`),
+    name: uriName(line, `hysteria-${index + 1}`),
     type: "hysteria",
     server: url.hostname,
     port: Number(url.port || 443),
-    auth_str: decodeURIComponent(url.username || params.get("auth") || params.get("auth_str") || ""),
+    auth_str: decodeUriText(url.username || params.get("auth") || params.get("auth_str") || ""),
     protocol: params.get("protocol") || undefined,
     up: params.get("up") || params.get("upmbps") || undefined,
     down: params.get("down") || params.get("downmbps") || undefined,
@@ -129,11 +152,11 @@ function parseHysteria(line: string, index: number): ProxyNode {
 function parseTrojan(line: string, index: number): ProxyNode {
   const url = new URL(line);
   return stripUndefined({
-    name: decodeURIComponent(url.hash.slice(1) || `trojan-${index + 1}`),
+    name: uriName(line, `trojan-${index + 1}`),
     type: "trojan",
     server: url.hostname,
     port: Number(url.port || 443),
-    password: decodeURIComponent(url.username),
+    password: decodeUriText(url.username),
     sni: url.searchParams.get("sni") || url.searchParams.get("peer") || undefined,
     udp: true,
     ...parseUriTransport(url.searchParams),
@@ -142,7 +165,8 @@ function parseTrojan(line: string, index: number): ProxyNode {
 
 function parseVmess(line: string, index: number): ProxyNode | undefined {
   try {
-    const payload = JSON.parse(decodeBase64UrlText(line.slice("vmess://".length)));
+    const payload = JSON.parse(decodeBase64UrlText(line.slice("vmess://".length).split("#")[0]));
+    const { network, ...options } = mihomoTransport({ type: payload.net, headerType: payload.type, path: payload.path, host: payload.host, serviceName: payload.path });
     return stripUndefined({
       name: payload.ps || `vmess-${index + 1}`,
       type: "vmess",
@@ -153,8 +177,9 @@ function parseVmess(line: string, index: number): ProxyNode | undefined {
       cipher: payload.scy || "auto",
       tls: payload.tls === "tls",
       servername: payload.sni || payload.host || undefined,
-      network: payload.net || "tcp",
-      "ws-opts": payload.net === "ws" ? { path: payload.path || "/", headers: { Host: payload.host } } : undefined,
+      network,
+      ...options,
+      alpn: commaList(payload.alpn ? String(payload.alpn) : null),
       udp: true,
     });
   } catch {
@@ -239,12 +264,12 @@ function parseSocks(line: string, index: number): ProxyNode | undefined {
   const url = new URL(normalizedLine);
   if (!url.port) return undefined;
   return stripUndefined({
-    name: decodeURIComponent(url.hash.slice(1) || `socks5-${index + 1}`),
+    name: uriName(line, `socks5-${index + 1}`),
     type: "socks5",
     server: url.hostname,
     port: Number(url.port),
-    username: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
+    username: decodeUriText(url.username),
+    password: decodeUriText(url.password),
     tls: line.startsWith("socks5+tls://") || boolParam(url.searchParams.get("tls")),
     udp: true,
   });
@@ -253,12 +278,12 @@ function parseSocks(line: string, index: number): ProxyNode | undefined {
 function parseHttpProxy(line: string, index: number): ProxyNode | undefined {
   const url = new URL(line);
   return stripUndefined({
-    name: decodeURIComponent(url.hash.slice(1) || `${url.protocol === "https:" ? "https" : "http"}-${index + 1}`),
+    name: uriName(line, `${url.protocol === "https:" ? "https" : "http"}-${index + 1}`),
     type: "http",
     server: url.hostname,
     port: Number(url.port || (url.protocol === "https:" ? 443 : 80)),
-    username: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
+    username: decodeUriText(url.username),
+    password: decodeUriText(url.password),
     tls: url.protocol === "https:",
   });
 }
@@ -267,12 +292,12 @@ function parseTuic(line: string, index: number): ProxyNode {
   const url = new URL(line);
   const params = url.searchParams;
   return stripUndefined({
-    name: decodeURIComponent(url.hash.slice(1) || `tuic-${index + 1}`),
+    name: uriName(line, `tuic-${index + 1}`),
     type: "tuic",
     server: url.hostname,
     port: Number(url.port || 443),
-    uuid: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
+    uuid: decodeUriText(url.username),
+    password: decodeUriText(url.password),
     sni: params.get("sni") || undefined,
     alpn: commaList(params.get("alpn")),
     "skip-cert-verify": boolParam(params.get("allow_insecure") || params.get("insecure")),
@@ -286,14 +311,15 @@ function parseTuic(line: string, index: number): ProxyNode {
 function parseWireGuard(line: string, index: number): ProxyNode {
   const url = new URL(line.replace(/^wg:\/\//, "wireguard://"));
   const params = url.searchParams;
+  const addresses = commaList(params.get("ip") || params.get("address")) ?? [];
   return stripUndefined({
-    name: decodeURIComponent(url.hash.slice(1) || `wireguard-${index + 1}`),
+    name: uriName(line, `wireguard-${index + 1}`),
     type: "wireguard",
     server: url.hostname,
     port: Number(url.port || 51820),
-    ip: params.get("ip") || params.get("address") || undefined,
-    ipv6: params.get("ipv6") || undefined,
-    "private-key": decodeURIComponent(url.username || params.get("private-key") || params.get("privatekey") || ""),
+    ip: addresses.find((address) => !address.includes(":")),
+    ipv6: params.get("ipv6") || addresses.find((address) => address.includes(":")),
+    "private-key": decodeUriText(url.username || params.get("private-key") || params.get("privatekey") || ""),
     "public-key": params.get("public-key") || params.get("publickey") || params.get("peer-public-key") || undefined,
     "pre-shared-key": params.get("pre-shared-key") || params.get("presharedkey") || params.get("psk") || undefined,
     reserved: params.get("reserved") || undefined,
