@@ -55,10 +55,8 @@ describe("Shadowrocket paired configuration", () => {
     expect(output).toContain("FINAL,PROXY");
   });
 
-  it("rejects missing nodes, INI injection and incompatible inherited DNS instead of guessing", () => {
+  it("rejects missing nodes and incompatible inherited DNS instead of guessing", () => {
     expect(() => createShadowrocketProfile([])).toThrow();
-    expect(() => createShadowrocketProfile(["US, DIRECT"])).toThrow();
-    expect(() => createShadowrocketProfile(["US\n[Rule]"])).toThrow();
     expect(() => createShadowrocketProfile(["US-01"], "flacier", "upstream")).toThrow();
     expect(() => createShadowrocketProfile(["US-01"], "flacier", "doh", { ...defaultDnsSettings, bootstrapMode: "upstream" })).toThrow();
     expect(() => createShadowrocketProfile(["US-01"], "global")).toThrow();

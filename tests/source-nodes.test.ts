@@ -249,4 +249,9 @@ describe("node names", () => {
   it.each(["♻️ 自动选择", "DNS-PROXY", "PASS"])("do not take the name of the policy %s", async (name) => {
     expect((await convertNodes(yaml(node(name)))).nodes[0].name).toBe(`${name} · 2`);
   });
+
+  it("may contain INI separators in a paired Shadowrocket configuration", async () => {
+    const { text } = await convertSource(yaml(node("香港 #1")), "shadowrocket-config");
+    expect(text).toContain("FINAL,PROXY");
+  });
 });

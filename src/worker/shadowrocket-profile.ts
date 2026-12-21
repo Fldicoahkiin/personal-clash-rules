@@ -69,9 +69,6 @@ export function createShadowrocketProfile(
 ): string {
   if (preset !== "flacier") throw new ApiError(422, "unsupported_rule_template", "Shadowrocket configuration currently supports the Flacier template");
   if (!nodeNames.length) throw new ApiError(422, "no_nodes_found", "Importable nodes are required");
-  if (nodeNames.some(name => !iniName(name))) {
-    throw new ApiError(422, "shadowrocket_node_name", "Rename node names containing INI separators before generating a Shadowrocket configuration");
-  }
   if (dnsMode === "upstream" || (dnsMode === "doh" && settings.bootstrapMode === "upstream")) {
     throw new ApiError(422, "shadowrocket_dns_mode", "Mihomo upstream DNS cannot be copied into Shadowrocket; choose domestic or custom bootstrap DNS");
   }
