@@ -66,7 +66,6 @@ describe("Stash configuration from converted nodes", () => {
   it("uses process-name rules in place of the regex form Stash does not list", async () => {
     const rules: string[] = parse(await produceTarget({} as SubscriptionEnv, nodes, "stash-config")).rules;
     expect(rules.some((rule) => rule.startsWith("PROCESS-NAME-REGEX,"))).toBe(false);
-    expect(rules).toContain("PROCESS-NAME,claude,CLAUDE");
-    expect(rules).toContain("PROCESS-NAME,codex,AI");
+    for (const rule of ["PROCESS-NAME,claude,CLAUDE", "PROCESS-NAME,Claude,CLAUDE", "PROCESS-NAME,codex,AI", "PROCESS-NAME,Codex,AI"]) expect(rules).toContain(rule);
   });
 });

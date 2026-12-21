@@ -35,13 +35,14 @@ function stashProxy(proxy: Record<string, unknown>): Record<string, unknown> {
   return result;
 }
 
-// Stash lists PROCESS-NAME but not PROCESS-NAME-REGEX; the regex rules name one executable each.
+// Stash lists PROCESS-NAME but not PROCESS-NAME-REGEX. Each regex names one executable in any case, so the two
+// spellings in use, `claude` for the command line and `Claude` for the app, are written out.
 function stashRules(): string[] {
   return mihomoRules.flatMap((rule) => {
     if (!rule.startsWith("PROCESS-NAME-REGEX,")) return [rule];
     const [, pattern, policy] = rule.split(",");
     const name = pattern.replace(/^\(\?i\)/u, "").match(/^\^([\w-]+)/u)?.[1];
-    return name ? [`PROCESS-NAME,${name},${policy}`] : [];
+    return name ? [name, name[0].toUpperCase() + name.slice(1)].map((spelling) => `PROCESS-NAME,${spelling},${policy}`) : [];
   });
 }
 
