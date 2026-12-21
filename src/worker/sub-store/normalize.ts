@@ -1,6 +1,7 @@
 import { countryGroupNames, mihomoProxyGroups } from "../../config/mihomo-policy";
 import { ApiError } from "../api-error";
 import type { SubscriptionNode } from "../node-transforms";
+import { metadataNamePattern } from "../policy-filters";
 import type { SubscriptionEnv } from "../types";
 import { parseSource, parseSourceYaml } from "./parse";
 import { loadRemoteSubscriptionSources, maximumRemoteSources, type RemoteSubscriptionSource } from "./remote";
@@ -13,7 +14,9 @@ function prepareNodes(nodes: ProxyNode[]): SubscriptionNode[] {
   const names = new Set(["DIRECT", "REJECT", ...Object.keys(countryGroupNames), ...mihomoProxyGroups.map((group) => group.name)]);
   return nodes.flatMap((candidate) => {
     const node = Object.fromEntries(Object.entries(candidate).filter(([key]) => key !== "id" && !key.startsWith("_"))) as ProxyNode;
-    const fingerprint = JSON.stringify(Object.fromEntries(Object.entries(node).filter(([key]) => key !== "name").sort(([left], [right]) => left.localeCompare(right))));
+    // Airports copy a real node to show the remaining quota, so a notice only repeats another notice of the same name.
+    const compared = metadataNamePattern.test(node.name) ? node : { ...node, name: undefined };
+    const fingerprint = JSON.stringify(Object.fromEntries(Object.entries(compared).sort(([left], [right]) => left.localeCompare(right))));
     if (fingerprints.has(fingerprint)) return [];
     fingerprints.add(fingerprint);
     const baseName = node.name.trim();

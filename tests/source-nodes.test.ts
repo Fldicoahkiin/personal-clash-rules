@@ -8,9 +8,22 @@ const uuid = "00000000-0000-4000-8000-000000000000";
 const publicKey = "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA";
 const node = (name: string, fields: Record<string, unknown> = {}) => ({ name, type: "trojan", server: "node.example", port: 443, password: "secret", ...fields });
 const yaml = (...nodes: unknown[]) => stringify({ proxies: nodes });
+const keepNames = { nodeSettings: { addCountryFlag: false } };
 const vmess = (fields: Record<string, unknown>) => `vmess://${btoa(String.fromCharCode(...new TextEncoder().encode(
   JSON.stringify({ v: "2", ps: "Demo", add: "node.example", port: "443", id: uuid, aid: "0", scy: "auto", type: "none", tls: "tls", ...fields }),
 )))}`;
+
+describe("airport notices", () => {
+  it("keeps the real node that quota notices were copied from", async () => {
+    const { nodes } = await convertNodes(yaml(node("剩余流量：100 GB"), node("套餐到期：2027-01-01"), node("香港 01")), keepNames);
+    expect(nodes.map(({ name }) => name)).toEqual(["剩余流量：100 GB", "套餐到期：2027-01-01", "香港 01"]);
+  });
+
+  it("still merges real nodes that differ only in name", async () => {
+    const { nodeStats } = await convertNodes(yaml(node("香港 01"), node("香港 02")));
+    expect(nodeStats).toEqual({ read: 2, output: 1, skipped: 0, deduplicated: 1 });
+  });
+});
 
 describe("text encoding", () => {
   it("reads Chinese names in vmess links", async () => {
