@@ -7,7 +7,7 @@ describe("Quantumult X lines from converted nodes", () => {
   const nodes = [
     { name: "VLESS-REALITY", type: "vless", server: "192.0.2.13", port: 443, uuid: "00000000-0000-4000-8000-000000000002", tls: true, servername: "www.microsoft.com", flow: "xtls-rprx-vision", network: "tcp", "reality-opts": { "public-key": "key", "short-id": "0a1b" } },
     { name: "VLESS-WSS", type: "vless", server: "192.0.2.14", port: 443, uuid: "00000000-0000-4000-8000-000000000003", tls: true, servername: "cdn.example.com", network: "ws", "ws-opts": { path: "/vless" } },
-    { name: "HY2", type: "hysteria2", server: "192.0.2.16", port: 2087, password: "pass", sni: "www.bing.com", fingerprint: "AB".repeat(32), obfs: "salamander", "obfs-password": "obfs", udp: true },
+    { name: "HY2", type: "hysteria2", server: "192.0.2.16", port: 2087, password: "pass", sni: "www.bing.com", fingerprint: "AB".repeat(32), obfs: "salamander", "obfs-password": "obfs", alpn: ["h3"], udp: true },
     { name: "TROJAN", type: "trojan", server: "192.0.2.15", port: 443, password: "pass", sni: "trojan.example.com", "skip-cert-verify": true },
     { name: "TUIC", type: "tuic", server: "192.0.2.18", port: 443, uuid: "00000000-0000-4000-8000-000000000004", password: "pass" },
   ];
@@ -32,6 +32,7 @@ describe("Quantumult X lines from converted nodes", () => {
     const output = await produceTarget({} as SubscriptionEnv, nodes, "quantumult-x");
     expect(lineOf(output, "TROJAN")).toContain("tls-verification=false");
     expect(output).not.toContain("skip-cert-verify");
+    expect(output).not.toContain("alpn=");
     expect(countTargetCompatibleNodes(nodes, "quantumult-x")).toBe(4);
   });
 });

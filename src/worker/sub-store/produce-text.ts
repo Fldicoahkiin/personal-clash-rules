@@ -167,9 +167,9 @@ function toLoonProxyLine(proxy: ProxyNode) {
   return undefined;
 }
 
-// Quantumult X has no skip flag: a TLS node states tls-verification, which a certificate pin also needs.
+// Quantumult X has no skip flag or plain ALPN list: a TLS node states tls-verification, which a certificate pin also needs.
 function toQxProxyLine(proxy: ProxyNode) {
-  const entries = commonTextOptions(proxy).filter(([key]) => key !== "skip-cert-verify");
+  const entries = commonTextOptions(proxy).filter(([key]) => key !== "skip-cert-verify" && key !== "alpn");
   const reality = Boolean((proxy["reality-opts"] as Record<string, unknown> | undefined)?.["public-key"]);
   const verification: Array<[string, unknown]> = reality ? [] : [["tls-verification", !proxy["skip-cert-verify"]], ["tls-cert-sha256", certFingerprint(proxy)]];
   const tag: [string, unknown] = ["tag", sanitizeQxTag(proxy.name)];
