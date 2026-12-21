@@ -254,4 +254,10 @@ describe("node names", () => {
     const { text } = await convertSource(yaml(node("香港 #1")), "shadowrocket-config");
     expect(text).toContain("FINAL,PROXY");
   });
+
+  it("converts an airport whose long title ends in an emoji", async () => {
+    const converter = createConverter();
+    converter.answer(yaml(node("Demo")), { headers: { "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(`${"机".repeat(63)}🚀`)}` } });
+    await expect((await converter.create("json")).json()).resolves.toMatchObject({ profileName: "机".repeat(63) });
+  });
 });

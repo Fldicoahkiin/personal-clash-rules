@@ -29,7 +29,8 @@ function subscriptionProfileName(response: Response): string | undefined {
     .replace(/[\\/\u0000-\u001F\u007F]/gu, "")
     .replace(/\.(?:conf|json|txt|ya?ml)$/iu, "")
     .trim();
-  return name ? name.slice(0, 64) : undefined;
+  // Cutting inside an emoji would leave half of it, which no header can encode.
+  return name ? name.slice(0, 64).replace(/\p{Cs}$/u, "") : undefined;
 }
 
 function parseSubscriptionUsage(value: string | null): SubscriptionUsage | undefined {
