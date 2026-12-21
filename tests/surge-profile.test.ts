@@ -73,6 +73,13 @@ describe("Surge and Surfboard lines from converted nodes", () => {
     expect(lineOf(output, "HTTP")).toMatch(/^HTTP=http,192\.0\.2\.21,8080,user,pass/);
   });
 
+  it.each(["surge-config", "surfboard-config", "loon-config"] as const)("builds %s from node names that open like a section or a comment", async (target) => {
+    const names = ["[DigitalOcean] 美国 San Francisco · 192.0.2.50", "#1 香港"];
+    const output = await produceTarget({} as SubscriptionEnv, names.map((name) => ({ ...nodes[2], name })), target);
+    expect(output).toMatch(/^DigitalOcean 美国 San Francisco · 192\.0\.2\.50=hysteria2,/im);
+    expect(output).toMatch(/^1 香港=hysteria2,/im);
+  });
+
   it("gives Surfboard http test URLs and region filters that match the whole name", async () => {
     const output = await produceTarget({} as SubscriptionEnv, nodes, "surfboard-config");
     expect(output).toContain("proxy-test-url = http://cp.cloudflare.com/generate_204");

@@ -374,8 +374,9 @@ function certFingerprint(proxy: ProxyNode) {
   return typeof proxy.fingerprint === "string" && proxy.fingerprint ? proxy.fingerprint.replace(/:/g, "").toLowerCase() : undefined;
 }
 
+// A line opening with `[`, `#`, `;` or `//` reads as a section or a comment, so names lose those openings.
 function sanitizeTextProxyName(name: string) {
-  return name.replace(/[=,\r\n]/g, " ").trim() || "proxy";
+  return name.replace(/[=,\r\n]/g, " ").replace(/^\s*\[([^\]]*)\]/u, "$1").replace(/^[\s[#;/]+/u, "").trim() || "proxy";
 }
 
 function sanitizeQxTag(name: string) {
