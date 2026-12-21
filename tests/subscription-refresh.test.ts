@@ -18,12 +18,14 @@ async function published(target = "mihomo-config", options?: Parameters<typeof c
 
 describe("a refresh the airport cannot serve", () => {
   it.each([
-    ["only notices", "proxies:\n  - {name: 套餐已到期，请续费, type: ss, server: 127.0.0.1, port: 1, cipher: aes-128-gcm, password: x}\n"],
-    ["a web address", "订阅已失效，请前往新地址获取\nhttps://new-airport.example\n"],
-  ])("keeps the last nodes when it answers with %s", async (_, content) => {
+    ["only notices", "proxies:\n  - {name: 套餐已到期，请续费, type: ss, server: 127.0.0.1, port: 1, cipher: aes-128-gcm, password: x}\n", undefined],
+    ["a web address", "订阅已失效，请前往新地址获取\nhttps://new-airport.example\n", undefined],
+    ["a redirect to plain HTTP", null, { status: 302, headers: { Location: "http://airport.example/blocked" } }],
+    ["a redirect without a host", null, { status: 302, headers: { Location: "https://" } }],
+  ])("keeps the last nodes when it answers with %s", async (_, content, init) => {
     const subscription = await published();
     vi.setSystemTime(Date.now() + 6 * hour);
-    subscription.answer(content);
+    subscription.answer(content, init);
     const response = await subscription.download();
     expect(response.headers.get("X-Subscription-Refresh-Status")).toBe("last-good");
     expect(parse(await response.text()).proxies).toMatchObject([{ name: "🇭🇰 香港 01" }]);
@@ -33,5 +35,21 @@ describe("a refresh the airport cannot serve", () => {
     const converter = createConverter();
     const created = await converter.create("json", { sources: [{ type: "node", value: "http://192.0.2.1:8080" }] });
     await expect(created.json()).resolves.toMatchObject({ nodeStats: { read: 1, output: 1 } });
+  });
+});
+
+describe("storage failures", () => {
+  beforeEach(() => { vi.spyOn(console, "error").mockImplementation(() => {}); });
+
+  it("serves the last output when the stored link cannot be read", async () => {
+    const subscription = await published();
+    const { get } = subscription.env.SUBSCRIPTIONS;
+    subscription.env.SUBSCRIPTIONS.get = async (key) => {
+      if (key.startsWith("subscription:")) throw new Error("unavailable");
+      return get(key);
+    };
+    const response = await subscription.download();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("X-Subscription-Refresh-Error")).toBe("subscription_storage_unavailable");
   });
 });

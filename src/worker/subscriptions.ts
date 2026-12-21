@@ -645,15 +645,21 @@ async function renderSubscription(
   } else {
     target = targetForUserAgent(request.headers.get("user-agent") ?? "");
   }
-  const { config, localSync } = await readSubscriptionConfig(parts[1], env);
-  const rendered = await withSubscriptionRecovery(env.SUBSCRIPTIONS, `${parts[1]}/${target}${localSync ? `/${localSync.readAt}` : ""}`,
-    async () => subscriptionResponse(config, await generateTarget(env, config, target, undefined, localSync?.sources), target, url));
+  // The record is read inside, so a saved output also covers a record that storage cannot return.
+  const rendered = await withSubscriptionRecovery(env.SUBSCRIPTIONS, `${parts[1]}/${target}`, async () => {
+    const { config, localSync } = await readSubscriptionConfig(parts[1], env);
+    const response = await subscriptionResponse(config, await generateTarget(env, config, target, undefined, localSync?.sources), target, url);
+    if (localSync) {
+      response.headers.set("X-Subscription-Source-Mode", "local-sync");
+      response.headers.set("X-Subscription-Synced-At", localSync.readAt);
+    }
+    return response;
+  });
   if (universal && !targetParameter) rendered.headers.set("Vary", "User-Agent");
-  if (localSync) {
-    rendered.headers.set("X-Subscription-Source-Mode", "local-sync");
-    rendered.headers.set("X-Subscription-Synced-At", localSync.readAt);
-    rendered.headers.set("X-Subscription-Last-Success", localSync.readAt);
-    if (isSyncOverdue(localSync.readAt, config.updateIntervalHours)) {
+  const syncedAt = rendered.headers.get("X-Subscription-Synced-At");
+  if (syncedAt) {
+    rendered.headers.set("X-Subscription-Last-Success", syncedAt);
+    if (isSyncOverdue(syncedAt, Number(rendered.headers.get("Profile-Update-Interval")))) {
       rendered.headers.set("X-Subscription-Refresh-Status", "sync-overdue");
       rendered.headers.set("Warning", '110 - "Local synchronization is overdue; nodes and quota are from the last successful sync"');
     }

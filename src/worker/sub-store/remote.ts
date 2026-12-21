@@ -100,10 +100,14 @@ async function requestRemoteSource(
       throw new ApiError(502, "source_redirect_limit", "Subscription source redirected too many times");
     }
     const location = response.headers.get("location");
-    if (!location) {
-      throw new ApiError(502, "source_failed", "Subscription source returned an invalid redirect");
+    let target: URL | undefined;
+    try {
+      target = location ? parseRemoteSubscriptionUrl(new URL(location, url).toString()) : undefined;
+    } catch {
+      // The address the user entered is fine here, so this counts as a failure of the source.
     }
-    url = parseRemoteSubscriptionUrl(new URL(location, url).toString());
+    if (!target) throw new ApiError(502, "source_failed", "Subscription source returned an invalid redirect");
+    url = target;
   }
 
   if (!response) {

@@ -711,10 +711,11 @@ describe("KV-backed subscription links", () => {
           sources: [{ name: "订阅 1", type: "subscription", value: "https://provider.example/sub" }],
         })),
       });
-      expect(redirected.status).toBe(400);
+      expect(redirected.status).toBe(502);
       await expect(redirected.json()).resolves.toMatchObject({
-        error: "invalid_subscription_url",
+        error: "source_failed",
       });
+      expect(fetchSpy).toHaveBeenCalledOnce();
     } finally {
       fetchSpy.mockRestore();
     }
