@@ -45,6 +45,11 @@ function fields(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? value as Record<string, unknown> : {};
 }
 
+/** Outputs indent every line by its depth, so deep values grow far past their source. No client option goes near 16 levels. */
+export function nestsTooDeep(value: unknown, levels = 16): boolean {
+  return value !== null && typeof value === "object" && (levels === 0 || Object.values(value).some((inner) => nestsTooDeep(inner, levels - 1)));
+}
+
 function base64Bytes(value: unknown): number {
   const text = String(value ?? "");
   return text.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/u.test(text) ? atob(text).length : 0;
@@ -52,6 +57,7 @@ function base64Bytes(value: unknown): number {
 
 /** Rewrites a node to the form Mihomo loads, or answers undefined for one it cannot load. */
 export function readNode(input: ProxyNode): ProxyNode | undefined {
+  if (nestsTooDeep(input)) return undefined;
   let acceptable = true;
   // Copying also separates nodes that share an anchor, so outputs carry no aliases.
   const node = JSON.parse(JSON.stringify(input, (key, value: unknown) => {

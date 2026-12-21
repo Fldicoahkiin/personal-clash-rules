@@ -151,6 +151,12 @@ describe("YAML sources", () => {
     await expect((await converter.create("mihomo-config", { dnsMode: "upstream" })).json()).resolves.toMatchObject({ error: "source_response_too_large" });
   });
 
+  it("does not inherit DNS settings that nest deeper than any client reads", async () => {
+    const converter = createConverter();
+    converter.answer(`hosts: ${"[".repeat(20)}${"]".repeat(20)}\ndns: {enable: true}\nproxies:\n  - {name: Demo, type: trojan, server: node.example, port: 443, password: secret}\n`);
+    await expect((await converter.create("mihomo-config", { dnsMode: "upstream" })).json()).resolves.toMatchObject({ error: "upstream_dns_unavailable" });
+  });
+
   it("merges one anchor into every node of a large airport", async () => {
     const list = Array.from({ length: 500 }, (_, index) => `  - {<<: *base, name: Node ${index}, server: n${index}.example}`);
     const { nodes } = await convertNodes(`base: &base {type: trojan, port: 443, password: secret, sni: a.example}\nproxies:\n${list.join("\n")}\n`);
@@ -204,6 +210,7 @@ describe("nodes that would stop Mihomo from loading the profile", () => {
     ["an unknown Snell version", { type: "snell", psk: "secret", version: 9 }],
     ["SSH without a user", { type: "ssh" }],
     ["options that are no mapping", { network: "ws", "ws-opts": "/path" }],
+    ["options nested deeper than any client reads", { extra: JSON.parse("[".repeat(20) + "]".repeat(20)) }],
     ["far more fields than any protocol has", Object.fromEntries(Array.from({ length: 300 }, (_, index) => [`field${index}`, 1]))],
     ["a WireGuard key that is not base64", { ...wireguard, "private-key": "x" }],
     ["two WireGuard reserved bytes", { ...wireguard, reserved: [1, 2] }],
