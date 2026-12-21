@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { convertChinaDomains, convertDomainList, overseasExceptions, renderMihomoDomainSet, syncRules, withoutCoveredDomains } from "../scripts/sync-rules.mjs";
+import { convertChinaDomains, convertChinaIps, convertDomainList, overseasExceptions, renderMihomoDomainSet, syncRules, withoutCoveredDomains } from "../scripts/sync-rules.mjs";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -48,6 +48,13 @@ describe("domestic rule sync", () => {
     }
   });
 
+  it("types domestic IP ranges by family and refuses a source that would send most addresses direct", () => {
+    expect(convertChinaIps("# source\nIP-CIDR,1.12.0.0/14\nIP-CIDR,2408:8000::/20\nIP-CIDR,1.12.0.0/14")).toEqual(["IP-CIDR,1.12.0.0/14", "IP-CIDR6,2408:8000::/20"]);
+    for (const body of ["", "# empty", "<html>", "IP-CIDR,0.0.0.0/0", "IP-CIDR,8.0.0.0/7", "IP-CIDR,::/0", "IP-CIDR,2000::/3", "IP-CIDR,1.2.3.4", "IP-CIDR,1.2.3.0/24,DIRECT", "DOMAIN-SUFFIX,example.com"]) {
+      expect(() => convertChinaIps(body), body).toThrow();
+    }
+  });
+
   it("drops entries a broader suffix already covers and renders the Mihomo domain set", () => {
     const rules = withoutCoveredDomains(["DOMAIN-SUFFIX,cn", "DOMAIN-SUFFIX,workbuddy.cn", "DOMAIN,www.dingtalk.com", "DOMAIN-SUFFIX,dingtalk.com", "DOMAIN-SUFFIX,bytegecko.com", "DOMAIN,api.example.org"]);
     expect(rules).toEqual(["DOMAIN-SUFFIX,cn", "DOMAIN-SUFFIX,dingtalk.com", "DOMAIN-SUFFIX,bytegecko.com", "DOMAIN,api.example.org"]);
@@ -62,7 +69,7 @@ describe("domestic rule sync", () => {
 
   it.each(["empty", "denied", "network", "html", "non-text", "oversize-header", "oversize-body"])("preserves every published snapshot when a domestic source is %s", async failure => {
     const root = await mkdtemp(resolve(tmpdir(), "flacier-rule-sync-"));
-    const files = ["public/rules/media/bilibili.list", "public/rules/media/anigamer.list", "public/rules/direct/china-domains.list", "public/rules/direct/china-exceptions.list", "public/rules/mihomo/china-domains.txt"];
+    const files = ["public/rules/media/bilibili.list", "public/rules/media/anigamer.list", "public/rules/direct/china-domains.list", "public/rules/direct/china-exceptions.list", "public/rules/direct/china-ip.list", "public/rules/mihomo/china-domains.txt"];
     for (const file of files) {
       await mkdir(dirname(resolve(root, file)), { recursive: true });
       await writeFile(resolve(root, file), "# previous valid snapshot\nDOMAIN-SUFFIX,existing.example\n");
@@ -100,7 +107,9 @@ describe("domestic rule sync", () => {
       aliyun: "alicdn.com\noss-us-west-1.aliyuncs.com @!cn",
       jd: "jd.com\njd.id @!cn",
     };
-    vi.stubGlobal("fetch", vi.fn(async url => new Response(bodies[String(url).split("/").at(-1)] ?? "bilibili.com")));
+    vi.stubGlobal("fetch", vi.fn(async url => new Response(String(url).includes("/geoip/")
+      ? "IP-CIDR,1.12.0.0/14\nIP-CIDR,2408:8000::/20"
+      : bodies[String(url).split("/").at(-1)] ?? "bilibili.com")));
     await syncRules(root);
     const content = await readFile(resolve(root, "public/rules/direct/china-domains.list"), "utf8");
     expect(content).toContain("# Omitted 1 upstream rules");
@@ -119,6 +128,9 @@ describe("domestic rule sync", () => {
     const exceptions = await readFile(resolve(root, "public/rules/direct/china-exceptions.list"), "utf8");
     expect(exceptions).toContain("\nDOMAIN,mirror.cn.example.org\n");
     expect(exceptions).not.toContain("github.com");
+    const ips = await readFile(resolve(root, "public/rules/direct/china-ip.list"), "utf8");
+    expect(ips).toMatch(/# Source SHA-256: [a-f0-9]{64}/u);
+    expect(ips).toContain("\nIP-CIDR,1.12.0.0/14\nIP-CIDR6,2408:8000::/20\n");
     expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining("/tiktok"), expect.anything());
   });
 });

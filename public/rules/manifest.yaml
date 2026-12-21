@@ -173,3 +173,10 @@ ruleSets:
     artifactLicense: GPL-3.0
     sourceLicenses: [GPL-3.0, MIT]
     provenance: source URLs and SHA-256 hashes in the rule file header
+  - id: china-ip
+    label: 国内 IP 段
+    policy: DIRECT
+    path: rules/direct/china-ip.list
+    artifactLicense: GPL-3.0
+    sourceLicenses: [GPL-3.0]
+    provenance: source URL and SHA-256 hash in the rule file header

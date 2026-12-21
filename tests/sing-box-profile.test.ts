@@ -161,6 +161,13 @@ describe("sing-box complete configuration", () => {
     expect(rules).toContainEqual({ process_path_regex: ["(?i)(^|[/\\\\])codex(\\.exe)?$"], action: "route", outbound: "AI" });
   });
 
+  it("sends domestic IPs direct after every domain rule, from a published rule set", async () => {
+    const nodes = [{ name: "US-01", type: "ss", server: "us.example.com", port: 8388, cipher: "aes-128-gcm", password: "test" }];
+    const { route } = JSON.parse(await produceTarget({} as SubscriptionEnv, nodes, "sing-box-config"));
+    expect(route.rules.at(-1)).toEqual({ rule_set: ["china-ip"], action: "route", outbound: "DIRECT" });
+    expect(route.rule_set).toContainEqual(expect.objectContaining({ tag: "china-ip", url: "https://rules.flacier.com/rules/sing-box/china-ip.json" }));
+  });
+
   it("sniffs in the node resource through a route action instead of the removed inbound field", async () => {
     const nodes = [{ name: "US-01", type: "ss", server: "us.example.com", port: 8388, cipher: "aes-128-gcm", password: "test" }];
     const config = JSON.parse(await produceTarget({} as SubscriptionEnv, nodes, "sing-box"));

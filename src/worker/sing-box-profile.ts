@@ -116,6 +116,9 @@ function processPathPattern(pattern: string): string {
   return pattern.replace(/^(\(\?i\))?\^/u, (_, flag: string | undefined) => `${flag ?? ""}(^|[/\\\\])`);
 }
 
+// sing-box has no built-in GeoIP matching, so GEOIP,CN reads the published ranges.
+const chinaIpRuleSet = "china-ip";
+
 function routeRules(): Array<Record<string, unknown>> {
   // TUN connections carry only an IP; sniffing recovers the domain the rule sets match on.
   const rules: Array<Record<string, unknown>> = [{ action: "sniff" }];
@@ -131,6 +134,10 @@ function routeRules(): Array<Record<string, unknown>> {
     }
     if (kind === "PROCESS-NAME-REGEX") {
       rules.push({ process_path_regex: [processPathPattern(value)], action: "route", outbound: policy });
+      continue;
+    }
+    if (kind === "GEOIP" && value === "CN") {
+      rules.push({ rule_set: [chinaIpRuleSet], action: "route", outbound: policy });
       continue;
     }
     if (kind !== "RULE-SET") {
@@ -149,7 +156,7 @@ function routeRules(): Array<Record<string, unknown>> {
 }
 
 function remoteRuleSets(updateIntervalHours: number): Array<Record<string, unknown>> {
-  return Object.keys(mihomoRuleProviders).map((name) => ({
+  return [...Object.keys(mihomoRuleProviders), chinaIpRuleSet].map((name) => ({
     type: "remote",
     tag: name,
     format: "source",

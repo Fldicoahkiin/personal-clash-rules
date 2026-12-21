@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -13,6 +14,8 @@ const chinaDomainsSources = [
 ];
 // Overseas entries win over the domestic list where both claim a domain.
 const overseasDomainsSource = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/geolocation-!cn.list";
+// Mihomo, Surge, Loon and Egern bring their own GeoIP data; sing-box needs the ranges as a rule set.
+const chinaIpSource = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/classical/cn.list";
 const maxSourceBytes = 1024 * 1024;
 const maxDomesticSourceBytes = 4 * 1024 * 1024;
 const domesticSupplements = [
@@ -135,12 +138,12 @@ function renderRules({ name, title }, rules) {
   ].join("\n");
 }
 
-export function convertChinaDomains(content) {
-  const rules = [];
-  const omitted = [];
 // Suffixes that would send a whole foreign top-level domain direct; geosite:cn has carried `ms`.
 const foreignTopLevel = /^DOMAIN-SUFFIX,(?:(?!cn$)[a-z]{2}|com|net|org|info|app|dev)$/iu;
 
+export function convertChinaDomains(content) {
+  const rules = [];
+  const omitted = [];
   for (const rawLine of content.split(/\r?\n/u)) {
     const line = rawLine.trim();
     if (!line || line.startsWith("#")) continue;
@@ -150,6 +153,23 @@ const foreignTopLevel = /^DOMAIN-SUFFIX,(?:(?!cn$)[a-z]{2}|com|net|org|info|app|
   }
   if (!rules.length) throw new Error("Domestic domain source contains no usable rules");
   return { rules: [...new Set(rules)], omitted };
+}
+
+// These ranges go direct unreviewed every week, so one wide enough to cover foreign networks stops the sync.
+export function convertChinaIps(content) {
+  const rules = [];
+  for (const rawLine of content.split(/\r?\n/u)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const [, address, prefix] = /^IP-CIDR6?,([0-9a-f.:]+)\/(\d{1,3})$/iu.exec(line) ?? [];
+    const family = isIP(address ?? "");
+    if (!family || Number(prefix) < (family === 4 ? 8 : 16) || Number(prefix) > (family === 4 ? 32 : 128)) {
+      throw new Error(`Unsupported domestic IP rule: ${line}`);
+    }
+    rules.push(`${family === 4 ? "IP-CIDR" : "IP-CIDR6"},${address}/${prefix}`);
+  }
+  if (!rules.length) throw new Error("Domestic IP source contains no usable rules");
+  return [...new Set(rules)];
 }
 
 // Drop entries a broader DOMAIN-SUFFIX in the same list already matches.
@@ -236,6 +256,16 @@ export async function syncRules(root = repositoryRoot) {
     "# Artifact license: GPL-3.0; source license: MetaCubeX/meta-rules-dat GPL-3.0. License text: /rules/licenses/MetaCubeX-GPL-3.0.txt",
     ...[...overseasProvenance].flatMap(([url, hash]) => [`# Source: ${url}`, `# Source SHA-256: ${hash}`]),
     ...exceptions,
+    "",
+  ].join("\n")]);
+  const ipProvenance = new Map();
+  const ips = convertChinaIps(await fetchText(chinaIpSource, ipProvenance));
+  outputs.push(["public/rules/direct/china-ip.list", [
+    "# Mainland China IP ranges (geoip:cn), for clients without GeoIP data of their own.",
+    "# Modified by Flacier (2026-12-21): IPv6 ranges typed as IP-CIDR6; no warranty.",
+    "# Artifact license: GPL-3.0; source license: MetaCubeX/meta-rules-dat GPL-3.0. License text: /rules/licenses/MetaCubeX-GPL-3.0.txt",
+    ...[...ipProvenance].flatMap(([url, hash]) => [`# Source: ${url}`, `# Source SHA-256: ${hash}`]),
+    ...ips,
     "",
   ].join("\n")]);
   outputs.push(["public/rules/mihomo/china-domains.txt", [...domesticHeader, ...renderMihomoDomainSet(domestic), ""].join("\n")]);
