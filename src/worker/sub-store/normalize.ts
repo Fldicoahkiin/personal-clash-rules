@@ -1,6 +1,6 @@
 import { countryGroupNames, mihomoProxyGroups } from "../../config/mihomo-policy";
 import { ApiError } from "../api-error";
-import type { SubscriptionNode } from "../node-transforms";
+import { uniqueNames, type SubscriptionNode } from "../node-transforms";
 import { metadataNamePattern } from "../policy-filters";
 import type { SubscriptionEnv } from "../types";
 import { parseRemoteSource, parseSource, parseSourceYaml } from "./parse";
@@ -11,26 +11,16 @@ import { combineSubscriptionUsage, type RemoteSubscriptionMetadata, type Subscri
 // Adapted from realchendahuang/sub-store-cloudflare under AGPL-3.0.
 function prepareNodes(sources: Array<{ nodes: ProxyNode[]; prefix: string }>): SubscriptionNode[] {
   const fingerprints = new Map<string, string>();
-  const names = new Set(["DIRECT", "REJECT", ...Object.keys(countryGroupNames), ...mihomoProxyGroups.map((group) => group.name)]);
+  const uniqueName = uniqueNames(["DIRECT", "REJECT", ...Object.keys(countryGroupNames), ...mihomoProxyGroups.map((group) => group.name)]);
   const renamed = sources.map(() => new Map<string, string>());
   const prepared = sources.flatMap(({ nodes, prefix }, source) => nodes.flatMap((candidate) => {
     const node = Object.fromEntries(Object.entries(candidate).filter(([key]) => key !== "id" && !key.startsWith("_"))) as SubscriptionNode;
     // Airports copy a real node to show the remaining quota, so a notice only repeats another notice of the same name.
     const compared = metadataNamePattern.test(node.name) ? node : { ...node, name: undefined };
     const fingerprint = JSON.stringify(Object.fromEntries(Object.entries(compared).sort(([left], [right]) => left.localeCompare(right))));
-    const baseName = `${prefix}${node.name}`.trim();
-    let name = fingerprints.get(fingerprint);
-    const repeated = name !== undefined;
-    if (name === undefined) {
-      name = baseName;
-      let suffix = 2;
-      while (names.has(name)) {
-        name = `${baseName} · ${suffix}`;
-        suffix += 1;
-      }
-      names.add(name);
-      fingerprints.set(fingerprint, name);
-    }
+    const repeated = fingerprints.has(fingerprint);
+    const name = fingerprints.get(fingerprint) ?? uniqueName(`${prefix}${node.name}`.trim());
+    fingerprints.set(fingerprint, name);
     if (!renamed[source].has(node.name)) renamed[source].set(node.name, name);
     return repeated ? [] : [{ source, node: { ...node, name } }];
   }));

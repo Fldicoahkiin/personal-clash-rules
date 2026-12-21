@@ -159,6 +159,21 @@ function withNodeType(name: string, type: unknown): string {
   return flag ? `${flag[1]} ${typed}` : typed;
 }
 
+/** Numbers names that are taken. Each name goes on from its last number, so thousands of nodes may share one. */
+export function uniqueNames(taken: Iterable<string>): (name: string) => string {
+  const names = new Set(taken);
+  const next = new Map<string, number>();
+  return (base) => {
+    let name = base;
+    for (let suffix = next.get(base) ?? 2; names.has(name); suffix += 1) {
+      name = `${base} · ${suffix}`;
+      next.set(base, suffix + 1);
+    }
+    names.add(name);
+    return name;
+  };
+}
+
 export function applyNodeTransforms(
   nodes: SubscriptionNode[],
   settings: NodeSettings,
@@ -173,7 +188,7 @@ export function applyNodeTransforms(
     expression: compilePattern(rule.pattern, "giu"),
     replacement: rule.replacement,
   }));
-  const names = new Set([
+  const uniqueName = uniqueNames([
     // Built-in policies and the groups the outputs add under their displayed names.
     "DIRECT",
     "REJECT",
@@ -201,16 +216,9 @@ export function applyNodeTransforms(
       (name, rule) => name.replace(rule.expression, rule.replacement),
       node.name,
     ).trim();
-    const baseName = settings.showNodeType
+    const name = uniqueName(settings.showNodeType
       ? withNodeType(settings.addCountryFlag ? withCountryFlag(renamed || node.name) : renamed || node.name, node.type)
-      : settings.addCountryFlag ? withCountryFlag(renamed || node.name) : renamed || node.name;
-    let name = baseName;
-    let suffix = 2;
-    while (names.has(name)) {
-      name = `${baseName} · ${suffix}`;
-      suffix += 1;
-    }
-    names.add(name);
+      : settings.addCountryFlag ? withCountryFlag(renamed || node.name) : renamed || node.name);
     finalNames.set(node.name, name);
     return [{
       ...node,
