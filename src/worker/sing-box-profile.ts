@@ -197,7 +197,6 @@ export function createSingBoxProfile(nodeResource: string, updateIntervalHours =
       strict_route: true,
       // The tailnet's addresses stay on the Tailscale interface; routed into this TUN they would leave through the physical one.
       route_exclude_address: ["100.64.0.0/10", "fd7a:115c:a1e0::/48"],
-      stack: "mixed",
     }],
     outbounds: [
       { type: "direct", tag: "DIRECT" },

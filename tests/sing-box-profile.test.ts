@@ -54,6 +54,7 @@ describe("createSingBoxProfile", () => {
         route_exclude_address: ["100.64.0.0/10", "fd7a:115c:a1e0::/48"],
       }),
     ]);
+    expect((config.inbounds as unknown[])[0]).not.toHaveProperty("stack");
     expect(config.endpoints).toEqual([
       { type: "wireguard", tag: "private-endpoint" },
     ]);
@@ -131,6 +132,12 @@ describe("sing-box complete configuration", () => {
     const tags = JSON.parse(await produceTarget({} as SubscriptionEnv, nodes, "sing-box-config")).outbounds.map((outbound: { tag: string }) => outbound.tag);
     expect(tags).toContain("KEEP");
     for (const tag of ["VLESS-H2", "HY2-PINNED", "WG"]) expect(tags).not.toContain(tag);
+  });
+
+  it("keeps a pinned node whose source allows skipping verification", async () => {
+    const node = { name: "HY2", type: "hysteria2", server: "192.0.2.16", port: 2087, password: "test", fingerprint: "ab".repeat(32), "skip-cert-verify": true };
+    const outbounds = JSON.parse(await produceTarget({} as SubscriptionEnv, [node], "sing-box-config")).outbounds;
+    expect(outbounds).toContainEqual(expect.objectContaining({ tag: "HY2", tls: expect.objectContaining({ insecure: true }) }));
   });
 
   it("reads Hysteria bandwidth written with a unit", async () => {

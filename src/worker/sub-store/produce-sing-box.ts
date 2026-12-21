@@ -49,10 +49,10 @@ export function renderSingBoxJson(proxies: ProxyNode[]) {
   );
 }
 
-// sing-box 1.14 has no full-certificate pin (certificate_sha256 arrives in 1.15) and no WireGuard outbound
-// (WireGuard moved to endpoints in 1.13); such nodes, and transports without a mapping, are left out.
+// sing-box 1.14 has no full-certificate pin (certificate_sha256 arrives in 1.15), so a pinned node only connects when its
+// source also allows skipping verification. WireGuard outbounds moved to endpoints in 1.13. Nodes it cannot carry are left out.
 export function singBoxCanRepresent(proxy: ProxyNode): boolean {
-  if (proxy.type === "wireguard" || proxy.fingerprint) return false;
+  if (proxy.fingerprint && !proxy["skip-cert-verify"]) return false;
   return ["vmess", "vless", "trojan"].includes(proxy.type) ? singBoxTransport(proxy) !== null : true;
 }
 
