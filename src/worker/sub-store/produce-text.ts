@@ -1,7 +1,8 @@
 import { stringify as stringifyYaml } from "yaml";
 
+import { mihomoProxyGroups } from "../../config/mihomo-policy";
 import { ApiError } from "../api-error";
-import { stringSetting, stripUndefined } from "./codec";
+import { hostPort, stringSetting, stripUndefined } from "./codec";
 import type { ProxyNode } from "./types";
 
 // Adapted from realchendahuang/sub-store-cloudflare under AGPL-3.0.
@@ -34,8 +35,7 @@ export function renderEgernYaml(proxies: ProxyNode[]) {
 }
 
 function toSurgeProxyLine(proxy: ProxyNode, client: "surge" | "surfboard") {
-  const name = sanitizeTextProxyName(proxy.name);
-  const base = `${name}=${surgeType(proxy)},${proxy.server},${proxy.port}`;
+  const base = `${proxy.name}=${surgeType(proxy)},${proxy.server},${proxy.port}`;
   const pin = certFingerprint(proxy);
   // Surge checks nothing while skip-cert-verify is on, a pin included.
   const entries = commonTextOptions(client === "surge" && pin ? { ...proxy, "skip-cert-verify": false } : proxy);
@@ -88,7 +88,7 @@ function toSurgeProxyLine(proxy: ProxyNode, client: "surge" | "surfboard") {
   }
   if (proxy.type === "tuic") {
     entries.unshift(["uuid", proxy.uuid], ["password", proxy.password], ["sni", proxy.sni]);
-    return joinTextProxy(`${name}=tuic-v5,${proxy.server},${proxy.port}`, entries);
+    return joinTextProxy(`${proxy.name}=tuic-v5,${proxy.server},${proxy.port}`, entries);
   }
   if (proxy.type === "anytls") {
     entries.unshift(["sni", proxy.sni || proxy.servername]);
@@ -98,7 +98,7 @@ function toSurgeProxyLine(proxy: ProxyNode, client: "surge" | "surfboard") {
   }
   if (proxy.type === "snell") {
     entries.unshift(["psk", proxy.psk || proxy.password], ["version", proxy.version || 3]);
-    return joinTextProxy(`${name}=snell,${proxy.server},${proxy.port}`, entries);
+    return joinTextProxy(`${proxy.name}=snell,${proxy.server},${proxy.port}`, entries);
   }
   return undefined;
 }
@@ -134,7 +134,7 @@ function surgeType(proxy: ProxyNode) {
 }
 
 function toLoonProxyLine(proxy: ProxyNode) {
-  const name = sanitizeTextProxyName(proxy.name);
+  const { name } = proxy;
   // Loon calls the UDP switch `udp` and pins the server certificate with tls-cert-sha256.
   const entries = commonTextOptions(proxy).map(([key, value]): [string, unknown] => [key === "udp-relay" ? "udp" : key, value]);
   entries.push(["tls-cert-sha256", certFingerprint(proxy)]);
@@ -189,11 +189,11 @@ function toQxProxyLine(proxy: ProxyNode) {
   if (proxy.type === "ss") {
     entries.unshift(["method", proxy.cipher || "none"], ["password", proxy.password]);
     appendQxObfs(entries, proxy);
-    return joinTextProxy(`shadowsocks=${proxy.server}:${proxy.port}`, [...entries, tag]);
+    return joinTextProxy(`shadowsocks=${hostPort(proxy)}`, [...entries, tag]);
   }
   if (proxy.type === "ssr") {
     entries.unshift(["method", proxy.cipher || "aes-256-cfb"], ["password", proxy.password], ["ssr-protocol", proxy.protocol || "origin"], ["obfs", proxy.obfs || "plain"]);
-    return joinTextProxy(`shadowsocks=${proxy.server}:${proxy.port}`, [...entries, tag]);
+    return joinTextProxy(`shadowsocks=${hostPort(proxy)}`, [...entries, tag]);
   }
   if (proxy.type === "vmess" || proxy.type === "vless") {
     entries.unshift(["method", proxy.type === "vmess" ? qxVmessCipher(proxy.cipher) : "none"], ["password", proxy.uuid]);
@@ -201,7 +201,7 @@ function toQxProxyLine(proxy: ProxyNode) {
     if (proxy.type === "vless") entries.push(["vless-flow", proxy.flow]);
     else if (isLegacyVmess(proxy)) entries.push(["aead", false]);
     appendQxRealityOptions(entries, proxy);
-    return joinTextProxy(`${proxy.type}=${proxy.server}:${proxy.port}`, [...entries, ...(proxy.tls ? verification : []), tag]);
+    return joinTextProxy(`${proxy.type}=${hostPort(proxy)}`, [...entries, ...(proxy.tls ? verification : []), tag]);
   }
   if (proxy.type === "trojan" || proxy.type === "anytls") {
     const host = proxy.sni || proxy.servername;
@@ -209,16 +209,16 @@ function toQxProxyLine(proxy: ProxyNode) {
     else entries.unshift(["over-tls", true], ["tls-host", host]);
     entries.unshift(["password", proxy.password]);
     appendQxRealityOptions(entries, proxy);
-    return joinTextProxy(`${proxy.type}=${proxy.server}:${proxy.port}`, [...entries, ...verification, tag]);
+    return joinTextProxy(`${proxy.type}=${hostPort(proxy)}`, [...entries, ...verification, tag]);
   }
   if (proxy.type === "http" || proxy.type === "socks5") {
     entries.unshift(["username", proxy.username], ["password", proxy.password], ["over-tls", proxy.tls]);
-    return joinTextProxy(`${proxy.type === "socks5" ? "socks5" : "http"}=${proxy.server}:${proxy.port}`, [...entries, ...(proxy.tls ? verification : []), tag]);
+    return joinTextProxy(`${proxy.type === "socks5" ? "socks5" : "http"}=${hostPort(proxy)}`, [...entries, ...(proxy.tls ? verification : []), tag]);
   }
   if (proxy.type === "hysteria2") {
     entries.unshift(["password", proxy.password], ["tls-host", proxy.sni]);
     if (proxy.obfs === "salamander") entries.push(["salamander-password", proxy["obfs-password"]]);
-    return joinTextProxy(`hysteria2=${proxy.server}:${proxy.port}`, [...entries, ...verification, tag]);
+    return joinTextProxy(`hysteria2=${hostPort(proxy)}`, [...entries, ...verification, tag]);
   }
   return undefined;
 }
@@ -409,6 +409,18 @@ function certFingerprint(proxy: ProxyNode) {
 // A line opening with `[`, `#`, `;` or `//` reads as a section or a comment, so names lose those openings.
 function sanitizeTextProxyName(name: string) {
   return name.replace(/[=,\r\n]/g, " ").replace(/^\s*\[([^\]]*)\]/u, "$1").replace(/^[\s[#;/]+/u, "").trim() || "proxy";
+}
+
+/** Nodes named the way Surge, Surfboard and Loon can write them. Two names may clean to one, or to a group's name. */
+export function withTextNames(proxies: ProxyNode[]): ProxyNode[] {
+  const taken = new Set(["DIRECT", "REJECT", ...mihomoProxyGroups.map((group) => group.name)]);
+  return proxies.map((proxy) => {
+    const base = sanitizeTextProxyName(proxy.name);
+    let name = base;
+    for (let suffix = 2; taken.has(name); suffix += 1) name = `${base} · ${suffix}`;
+    taken.add(name);
+    return { ...proxy, name };
+  });
 }
 
 function sanitizeQxTag(name: string) {

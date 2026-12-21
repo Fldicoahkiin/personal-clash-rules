@@ -23,6 +23,12 @@ export function numberOrUndefined(value: unknown) {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
+/** An IPv6 address needs brackets wherever a port follows it. */
+export function hostPort({ server, port }: { server?: unknown; port?: unknown }) {
+  const host = String(server);
+  return `${host.includes(":") && !host.startsWith("[") ? `[${host}]` : host}:${port}`;
+}
+
 export function base64Utf8(input: string) {
   const bytes = new TextEncoder().encode(input);
   let binary = "";

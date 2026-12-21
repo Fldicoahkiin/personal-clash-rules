@@ -13,15 +13,32 @@ import { createSurfboardProfile, createSurgeProfile } from "../surge-profile";
 import { isMihomoConfigTarget, type OutputTarget, type SubscriptionEnv } from "../types";
 import { base64Utf8 } from "./codec";
 import { renderSingBoxJson, renderSingBoxNodeResource, singBoxCanRepresent } from "./produce-sing-box";
-import { canCarryTransport, egernCanRepresent, renderEgernYaml, renderLoonProxies, renderQxProxies, renderSurfboardProxies, renderSurgeProxies } from "./produce-text";
-import { renderProxyUris } from "./produce-uri";
+import { canCarryTransport, egernCanRepresent, renderEgernYaml, renderLoonProxies, renderQxProxies, renderSurfboardProxies, renderSurgeProxies, withTextNames } from "./produce-text";
+import { renderProxyUris, uriCanRepresent } from "./produce-uri";
 import type { ProxyNode } from "./types";
+
+const obfsTargets = ["uri", "v2ray", "shadowrocket", "surge", "surfboard", "loon", "quantumult-x"];
+const trojanRealityTargets = ["loon", "quantumult-x", "egern"];
+
+// A node that relies on something the output cannot write would be listed and never connect, or leave through another exit.
+function keepsNodeRequirements(proxy: ProxyNode, target: OutputTarget): boolean {
+  const client = target.replace(/-config$/u, "");
+  const wsOpts = proxy["ws-opts"] as { "v2ray-http-upgrade"?: unknown } | undefined;
+  // Dialing through DIRECT is what every client does anyway.
+  const chained = proxy["dialer-proxy"] && proxy["dialer-proxy"] !== "DIRECT";
+  if (!proxy.port || chained || wsOpts?.["v2ray-http-upgrade"]) return false;
+  if (proxy.type === "ss" && proxy.plugin) return proxy.plugin === "obfs" && obfsTargets.includes(client);
+  if (proxy.type === "trojan" && proxy["reality-opts"]) return trojanRealityTargets.includes(client);
+  if (proxy.type === "vless" && proxy.encryption && proxy.encryption !== "none") return ["uri", "v2ray", "shadowrocket"].includes(client);
+  return true;
+}
 
 // Adapted from realchendahuang/sub-store-cloudflare under AGPL-3.0.
 function isTargetCompatible(proxy: ProxyNode, target: OutputTarget): boolean {
   if (isMihomoConfigTarget(target)) return true;
   if (["clash-party-config", "mihomo-config", "stash-config", "mihomo", "clash", "stash", "json"].includes(target)) return true;
-  if (["uri", "v2ray", "shadowrocket", "shadowrocket-config"].includes(target)) return ["ss", "ssr", "vmess", "vless", "trojan", "hysteria", "hysteria2", "tuic", "anytls", "http", "socks5", "wireguard"].includes(proxy.type);
+  if (!keepsNodeRequirements(proxy, target)) return false;
+  if (["uri", "v2ray", "shadowrocket", "shadowrocket-config"].includes(target)) return ["ss", "ssr", "vmess", "vless", "trojan", "hysteria", "hysteria2", "tuic", "anytls", "http", "socks5", "wireguard"].includes(proxy.type) && uriCanRepresent(proxy);
   if (["sing-box", "sing-box-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "hysteria", "hysteria2", "tuic", "anytls", "http", "socks5"].includes(proxy.type) && singBoxCanRepresent(proxy);
   if (["surge", "surge-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "tuic", "anytls", "snell"].includes(proxy.type) && canCarryTransport(proxy, "surge");
   if (["surfboard", "surfboard-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "tuic", "anytls"].includes(proxy.type) && canCarryTransport(proxy, "surge");
@@ -74,6 +91,8 @@ async function usageNodeFor(env: SubscriptionEnv, nodes: SubscriptionNode[]): Pr
   return { name: `📊 VPS 本月 ${used} / ${total} GiB`, type: "socks5", server: "127.0.0.1", port: 1, udp: false } as SubscriptionNode;
 }
 
+const textNameTargets = new Set<OutputTarget>(["surge", "surge-config", "surfboard", "surfboard-config", "loon", "loon-config"]);
+
 export async function produceTarget(
   _env: SubscriptionEnv,
   nodes: SubscriptionNode[],
@@ -89,7 +108,8 @@ export async function produceTarget(
   // 规则型输出（.conf）只用节点名，不需要这条展示节点。
   const usageNode = includeUsageNode && target !== "shadowrocket-config" ? await usageNodeFor(_env, nodes) : null;
   const withUsage = usageNode ? [usageNode, ...nodes] : nodes;
-  const supported = (withUsage as ProxyNode[]).filter((node) => isTargetCompatible(node, target));
+  const compatible = (withUsage as ProxyNode[]).filter((node) => isTargetCompatible(node, target));
+  const supported = textNameTargets.has(target) ? withTextNames(compatible) : compatible;
   if (supported.length === 0) {
     throw new ApiError(422, "target_unsupported", `${target} could not represent the normalized nodes`);
   }

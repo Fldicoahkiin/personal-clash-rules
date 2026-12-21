@@ -53,6 +53,8 @@ export function renderSingBoxJson(proxies: ProxyNode[]) {
 // source also allows skipping verification. WireGuard outbounds moved to endpoints in 1.13. Nodes it cannot carry are left out.
 export function singBoxCanRepresent(proxy: ProxyNode): boolean {
   if (proxy.fingerprint && !proxy["skip-cert-verify"]) return false;
+  // A socks outbound has no TLS settings, and an unknown field stops the whole configuration from loading.
+  if (proxy.type === "socks5" && proxy.tls) return false;
   return ["vmess", "vless", "trojan"].includes(proxy.type) ? singBoxTransport(proxy) !== null : true;
 }
 
@@ -70,6 +72,11 @@ function singBoxTransport(proxy: ProxyNode): Record<string, unknown> | undefined
   return null;
 }
 
+// sing-box offers UDP on every outbound unless told otherwise; told so, it refuses the packet instead of losing it.
+function tcpOnly(proxy: ProxyNode) {
+  return proxy.udp === false ? "tcp" : undefined;
+}
+
 function bandwidthMbps(value: unknown) {
   return typeof value === "string" ? numberOrUndefined(value.match(/^\s*(\d+(?:\.\d+)?)/)?.[1]) : numberOrUndefined(value);
 }
@@ -85,11 +92,13 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
       uuid: proxy.uuid,
       flow: proxy.flow,
       packet_encoding: "xudp",
+      network: tcpOnly(proxy),
       transport: singBoxTransport(proxy) ?? undefined,
       tls: proxy.tls
         ? stripUndefined({
             enabled: true,
             server_name: proxy.servername,
+            insecure: proxy["skip-cert-verify"] ? true : undefined,
             utls: { enabled: true, fingerprint: proxy["client-fingerprint"] || "chrome" },
             reality: realityOpts
               ? stripUndefined({ enabled: true, public_key: realityOpts["public-key"], short_id: realityOpts["short-id"] })
@@ -152,7 +161,7 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
       congestion_control: proxy["congestion-controller"],
       udp_relay_mode: proxy["udp-relay-mode"],
       zero_rtt_handshake: proxy["reduce-rtt"],
-      tls: { enabled: true, server_name: proxy.sni, insecure: Boolean(proxy["skip-cert-verify"]) },
+      tls: stripUndefined({ enabled: true, server_name: proxy.sni, insecure: Boolean(proxy["skip-cert-verify"]), alpn: Array.isArray(proxy.alpn) ? proxy.alpn : undefined }),
     });
   }
 
@@ -163,6 +172,7 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
       server: proxy.server,
       server_port: proxy.port,
       password: proxy.password,
+      network: tcpOnly(proxy),
       tls: { enabled: true, server_name: proxy.sni, insecure: Boolean(proxy["skip-cert-verify"]) },
       transport: singBoxTransport(proxy) ?? undefined,
     });
@@ -177,7 +187,7 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
       version: "5",
       username: proxy.username,
       password: proxy.password,
-      tls: proxy.tls ? { enabled: true } : undefined,
+      network: tcpOnly(proxy),
     });
   }
 
@@ -189,7 +199,9 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
       server_port: proxy.port,
       username: proxy.username,
       password: proxy.password,
-      tls: proxy.tls ? { enabled: true } : undefined,
+      tls: proxy.tls
+        ? stripUndefined({ enabled: true, server_name: proxy.sni || proxy.servername, insecure: proxy["skip-cert-verify"] ? true : undefined })
+        : undefined,
     });
   }
 
@@ -201,6 +213,7 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
       server_port: proxy.port,
       method: proxy.cipher,
       password: proxy.password,
+      network: tcpOnly(proxy),
     });
   }
 
@@ -213,7 +226,10 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
       uuid: proxy.uuid,
       security: proxy.cipher || "auto",
       alter_id: proxy.alterId,
-      tls: proxy.tls ? { enabled: true, server_name: proxy.servername } : undefined,
+      network: tcpOnly(proxy),
+      tls: proxy.tls
+        ? stripUndefined({ enabled: true, server_name: proxy.servername, insecure: proxy["skip-cert-verify"] ? true : undefined })
+        : undefined,
       transport: singBoxTransport(proxy) ?? undefined,
     });
   }
