@@ -1,10 +1,8 @@
-import { parse as parseYaml } from "yaml";
-
 import { countryGroupNames, mihomoProxyGroups } from "../../config/mihomo-policy";
 import { ApiError } from "../api-error";
 import type { SubscriptionNode } from "../node-transforms";
 import type { SubscriptionEnv } from "../types";
-import { decodeMaybeBase64, parseSource } from "./parse";
+import { parseSource, parseSourceYaml } from "./parse";
 import { loadRemoteSubscriptionSources, maximumRemoteSources, type RemoteSubscriptionSource } from "./remote";
 import type { ProxyNode } from "./types";
 import { combineSubscriptionUsage, type RemoteSubscriptionMetadata, type SubscriptionUsage } from "./usage";
@@ -88,7 +86,7 @@ export async function normalizeSourceBundle(
   let upstreamConfig: Record<string, unknown> | undefined;
   if (remote.length === 1) {
     try {
-      const value: unknown = parseYaml(decodeMaybeBase64(remote[0].content));
+      const value = parseSourceYaml(remote[0].content);
       if (value && typeof value === "object" && !Array.isArray(value) && "proxies" in value) {
         upstreamConfig = value as Record<string, unknown>;
       }

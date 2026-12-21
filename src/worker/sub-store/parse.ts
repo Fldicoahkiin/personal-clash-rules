@@ -1,11 +1,11 @@
 import JSON5 from "json5";
-import { parse as parseYaml } from "yaml";
 
 import { ApiError } from "../api-error";
 import { readNode } from "./check-node";
 import { decodeBase64UrlText, stripUndefined } from "./codec";
 import { parseClientProxyLine } from "./parse-client-lines";
 import { parseProxyUri } from "./parse-uri";
+import { readYaml } from "./source-yaml";
 import type { ProxyNode } from "./types";
 
 /** `rejected` counts entries that are meant to be nodes but cannot be read or loaded. */
@@ -15,12 +15,16 @@ export type ParsedProxies = { nodes: ProxyNode[]; rejected: number };
 const nodeLink = /^(?!https?:)[a-z][a-z0-9+.-]*:\/\//i;
 
 // Adapted from realchendahuang/sub-store-cloudflare under AGPL-3.0.
-export function decodeMaybeBase64(raw: string) {
+function decodeMaybeBase64(raw: string) {
   const text = raw.trim();
   if (looksLikeStructuredSubscription(text)) return raw;
 
   const decoded = decodeBase64UrlText(text.replace(/\s+/g, ""));
   return looksLikeStructuredSubscription(decoded.trim()) ? decoded : raw;
+}
+
+export function parseSourceYaml(content: string): unknown {
+  return readYaml(decodeMaybeBase64(content));
 }
 
 export function parseSource(content: string): ParsedProxies {
@@ -66,9 +70,10 @@ function jsonProxies(raw: string): unknown[] {
 
 function yamlProxies(raw: string): unknown[] {
   try {
-    const payload = parseYaml(raw) as { proxies?: unknown };
+    const payload = readYaml(raw) as { proxies?: unknown } | null;
     return Array.isArray(payload?.proxies) ? payload.proxies : [];
-  } catch {
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
     return [];
   }
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stringify } from "yaml";
-import { convertNodes, convertSource } from "./helpers/converter";
+import { convertNodes, convertSource, createConverter } from "./helpers/converter";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -73,6 +73,60 @@ describe("link variants", () => {
   it("counts links it cannot read as skipped", async () => {
     const { nodeStats } = await convertNodes("trojan://secret@node.example:443#One\nsnell://secret@node.example:443#Two\nvmess://broken#Three");
     expect(nodeStats).toEqual({ read: 3, output: 1, skipped: 2 });
+  });
+});
+
+describe("YAML sources", () => {
+  it("applies merge keys", async () => {
+    const { nodes } = await convertNodes(`base: &base {type: trojan, port: 443, password: secret}\nproxies:\n  - {<<: *base, name: Demo, server: node.example}\n`);
+    expect(nodes[0]).toEqual({ name: "Demo", server: "node.example", type: "trojan", port: 443, password: "secret", udp: true });
+  });
+
+  it("reads an airport whose nodes all share one anchor", async () => {
+    const list = Array.from({ length: 150 }, (_, index) => `  - {name: Node ${index}, type: vless, server: n${index}.example, port: 443, uuid: ${uuid}, network: ws, ws-opts: *ws}`);
+    const { nodeStats } = await convertNodes(`ws: &ws {path: /ws}\nproxies:\n${list.join("\n")}\n`);
+    expect(nodeStats).toEqual({ read: 150, output: 150, skipped: 0 });
+  });
+
+  it("refuses long text that every node repeats through an anchor", async () => {
+    const list = Array.from({ length: 30 }, (_, index) => `  - {name: Node ${index}, type: trojan, server: n${index}.example, port: 443, password: *long}`);
+    const converter = createConverter();
+    converter.answer(`long: &long ${"x".repeat(100_000)}\nproxies:\n${list.join("\n")}\n`);
+    await expect((await converter.create("mihomo-config")).json()).resolves.toMatchObject({ error: "source_response_too_large" });
+  });
+
+  it("refuses long text that inherited hosts repeat through an anchor", async () => {
+    const converter = createConverter();
+    converter.answer(`long: &long ${"x".repeat(100_000)}\nhosts: {a.example: [${Array<string>(30).fill("*long").join(", ")}]}\n`
+      + `dns: {enable: true, nameserver: [1.1.1.1]}\nproxies:\n  - {name: Demo, type: trojan, server: node.example, port: 443, password: secret}\n`);
+    await expect((await converter.create("mihomo-config", { dnsMode: "upstream" })).json()).resolves.toMatchObject({ error: "source_response_too_large" });
+  });
+
+  it("merges one anchor into every node of a large airport", async () => {
+    const list = Array.from({ length: 500 }, (_, index) => `  - {<<: *base, name: Node ${index}, server: n${index}.example}`);
+    const { nodes } = await convertNodes(`base: &base {type: trojan, port: 443, password: secret, sni: a.example}\nproxies:\n${list.join("\n")}\n`);
+    expect(nodes).toHaveLength(500);
+    expect(nodes[499]).toMatchObject({ name: "Node 499", type: "trojan", sni: "a.example" });
+  });
+
+  it("keeps a node's own value over a merged one wherever the merge stands", async () => {
+    const { nodes } = await convertNodes("base: &base {type: trojan, port: 443, password: shared}\nproxies:\n  - {password: own, <<: *base, name: Demo, server: node.example}\n");
+    expect(nodes[0].password).toBe("own");
+  });
+
+  // Each source goes just past the limit, so a reader without one still finishes within seconds.
+  const keys = (count: number) => Array.from({ length: count }, (_, index) => `k${index}: 1`).join(", ");
+  const repeated = (count: number, text: string) => Array<string>(count).fill(text).join(", ");
+  const levels = (count: number, line: (level: number) => string) => Array.from({ length: count }, (_, level) => line(level)).join("\n");
+  it.each([
+    ["a wide anchor merged into many nodes", `base: &base {${keys(200)}}\nnodes: [${repeated(2500, "{<<: *base}")}]`],
+    ["one merge that names an anchor thousands of times", `base: &base {${keys(100)}}\nnode: {<<: [${repeated(6000, "*base")}]}`],
+    ["merges of merges", levels(6, level => `m${level}: &m${level} ${level ? `{<<: [${repeated(6, `*m${level - 1}`)}]}` : `{${keys(80)}}`}`)],
+    ["anchors inside anchors", levels(7, level => `l${level}: &l${level} [${repeated(9, level ? `*l${level - 1}` : "x")}]`)],
+  ])("refuses %s", async (_, text) => {
+    const converter = createConverter();
+    converter.answer(`${text}\nproxies:\n  - {name: Demo, type: trojan, server: node.example, port: 443, password: secret}\n`);
+    await expect((await converter.create("mihomo-config")).json()).resolves.toMatchObject({ error: "source_response_too_large" });
   });
 });
 
