@@ -21,3 +21,10 @@ domain_suffix_set:
   - twitchcdn.net
   - ttvnw.net
   - kick.com
+  - nflxvideo.net
+  - bamgrid.com
+  - disney-plus.net
+  - spotifycdn.com
+  - aiv-cdn.net
+domain_set:
+  - youtubei.googleapis.com

@@ -4,7 +4,11 @@
     {
       "domain_suffix": [
         "tiktok.com",
-        "tiktokcdn.com"
+        "tiktokcdn.com",
+        "tiktokv.com",
+        "ttwstatic.com",
+        "tiktokcdn-us.com",
+        "ibyteimg.com"
       ]
     }
   ]

@@ -24,7 +24,15 @@
         "twitch.tv",
         "twitchcdn.net",
         "ttvnw.net",
-        "kick.com"
+        "kick.com",
+        "nflxvideo.net",
+        "bamgrid.com",
+        "disney-plus.net",
+        "spotifycdn.com",
+        "aiv-cdn.net"
+      ],
+      "domain": [
+        "youtubei.googleapis.com"
       ]
     }
   ]

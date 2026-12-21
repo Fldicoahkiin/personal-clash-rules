@@ -13,6 +13,7 @@ domain_suffix_set:
   - facebook.net
   - fbcdn.net
   - threads.net
+  - threads.com
   - telegram.org
   - t.me
   - telegram.me
@@ -22,3 +23,7 @@ domain_suffix_set:
   - licdn.com
   - tiktok.com
   - tiktokcdn.com
+  - tiktokv.com
+  - ttwstatic.com
+  - tiktokcdn-us.com
+  - ibyteimg.com

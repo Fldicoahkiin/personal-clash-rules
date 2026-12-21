@@ -7,7 +7,12 @@
         "deepmind.google",
         "gemini.google.com",
         "notebooklm.google",
-        "jules.google"
+        "jules.google",
+        "notebook.google.com",
+        "notebooklm.google.com",
+        "notebook.google",
+        "gemini.google",
+        "ai.studio"
       ],
       "domain": [
         "ai.google.dev",
@@ -18,7 +23,10 @@
         "opal.google",
         "stitch.withgoogle.com",
         "generativelanguage.googleapis.com",
-        "alkalimakersuite-pa.clients6.google.com"
+        "alkalimakersuite-pa.clients6.google.com",
+        "cloudcode-pa.googleapis.com",
+        "notebooklm-pa.googleapis.com",
+        "geminiweb-pa.clients6.google.com"
       ]
     }
   ]

@@ -3,3 +3,5 @@ domain_suffix_set:
   - grok.x.com
   - grokipedia.com
   - x.ai
+domain_set:
+  - accounts.spacexsi.com

@@ -17,6 +17,7 @@
         "facebook.net",
         "fbcdn.net",
         "threads.net",
+        "threads.com",
         "telegram.org",
         "t.me",
         "telegram.me",
@@ -25,7 +26,11 @@
         "linkedin.com",
         "licdn.com",
         "tiktok.com",
-        "tiktokcdn.com"
+        "tiktokcdn.com",
+        "tiktokv.com",
+        "ttwstatic.com",
+        "tiktokcdn-us.com",
+        "ibyteimg.com"
       ]
     }
   ]

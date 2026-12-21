@@ -7,6 +7,9 @@
         "grok.x.com",
         "grokipedia.com",
         "x.ai"
+      ],
+      "domain": [
+        "accounts.spacexsi.com"
       ]
     }
   ]
