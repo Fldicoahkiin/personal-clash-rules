@@ -340,9 +340,10 @@ export const mihomoUdpFallbackRules = [
 
 // AI and Claude keep one exit: each of their rule sets is followed by a refusal of the UDP its selected exit cannot carry.
 // Without it Mihomo keeps matching and a later rule, MATCH included, would send QUIC out of a second address; with it
-// QUIC falls back to TCP on the service's own exit.
+// QUIC falls back to TCP on the service's own exit. The exceptions to the domestic list need the same refusal, since the
+// next rule that matches them is the domestic list itself.
 const aiUdpRefusal = (rule: string) => {
-  if (!/^RULE-SET,[^,]+,(?:AI|CLAUDE)(?:,|$)/u.test(rule)) return [];
+  if (!/^RULE-SET,(?:[^,]+,(?:AI|CLAUDE)|china-(?:ip-lookup|exceptions),DEFAULT)(?:,|$)/u.test(rule)) return [];
   const [, set, , flag] = rule.split(",");
   return [`AND,((NETWORK,UDP),(RULE-SET,${set}${flag === "no-resolve" ? ",no-resolve" : ""})),REJECT`];
 };

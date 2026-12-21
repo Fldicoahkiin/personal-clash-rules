@@ -39,7 +39,8 @@ describe("createMihomoProfile", () => {
       "NETWORK,UDP,♻️ 自动选择",
       "NETWORK,UDP,REJECT",
     ]);
-    // UDP an AI exit cannot carry is refused right after its rule set, before later rules or MATCH could take it.
+    // UDP the exit cannot carry is refused right after the rule set, before a later rule could take it: MATCH for the AI
+    // services, the domestic list itself for its exceptions.
     for (const [rule, refusal] of [
       ["RULE-SET,ai-anthropic,🧠 Claude", "AND,((NETWORK,UDP),(RULE-SET,ai-anthropic)),REJECT"],
       ["RULE-SET,ai-openai,🤖 AI", "AND,((NETWORK,UDP),(RULE-SET,ai-openai)),REJECT"],
@@ -47,12 +48,14 @@ describe("createMihomoProfile", () => {
       ["RULE-SET,ai-google,🤖 AI", "AND,((NETWORK,UDP),(RULE-SET,ai-google)),REJECT"],
       ["RULE-SET,ai-coding,🤖 AI", "AND,((NETWORK,UDP),(RULE-SET,ai-coding)),REJECT"],
       ["RULE-SET,ai-general,🤖 AI", "AND,((NETWORK,UDP),(RULE-SET,ai-general)),REJECT"],
+      ["RULE-SET,china-ip-lookup,🐟 未匹配流量", "AND,((NETWORK,UDP),(RULE-SET,china-ip-lookup)),REJECT"],
+      ["RULE-SET,china-exceptions,🐟 未匹配流量", "AND,((NETWORK,UDP),(RULE-SET,china-exceptions)),REJECT"],
       ["RULE-SET,ai-anthropic-ip,🧠 Claude,no-resolve", "AND,((NETWORK,UDP),(RULE-SET,ai-anthropic-ip,no-resolve)),REJECT"],
     ]) {
       expect(profile.rules[profile.rules.indexOf(rule) + 1]).toBe(refusal);
     }
     const domestic = profile.rules.indexOf("RULE-SET,china-domains,DIRECT");
-    expect(profile.rules[domestic - 1]).toBe("RULE-SET,china-exceptions,🐟 未匹配流量");
+    expect(profile.rules.indexOf("RULE-SET,china-exceptions,🐟 未匹配流量")).toBeLessThan(domestic);
     expect(domestic).toBeLessThan(profile.rules.findIndex((rule: string) => rule.startsWith("PROCESS-NAME-REGEX,(?i)^claude")));
     expect(domestic).toBeLessThan(profile.rules.findIndex((rule: string) => rule.startsWith("PROCESS-NAME-REGEX,(?i)^codex")));
     expect(profile.dns).toMatchObject({

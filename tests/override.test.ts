@@ -65,7 +65,7 @@ describe("Clash Party override", () => {
       "+rules": string[];
     };
 
-    expect(config["+rules"].slice(0, 50)).toEqual([
+    expect(config["+rules"].slice(0, 52)).toEqual([
       "PROCESS-NAME,ToDesk,DIRECT",
       "PROCESS-NAME,ToDesk_Service,DIRECT",
       "PROCESS-NAME,ToDesk_Session,DIRECT",
@@ -106,7 +106,9 @@ describe("Clash Party override", () => {
       "RULE-SET,steam-download,📥 Steam 下载",
       "RULE-SET,bilibili,📺 哔哩哔哩",
       "RULE-SET,china-ip-lookup,🐟 未匹配流量",
+      "AND,((NETWORK,UDP),(RULE-SET,china-ip-lookup)),REJECT",
       "RULE-SET,china-exceptions,🐟 未匹配流量",
+      "AND,((NETWORK,UDP),(RULE-SET,china-exceptions)),REJECT",
       "RULE-SET,china-domains,DIRECT",
       "PROCESS-NAME-REGEX,(?i)^claude(\\.exe)?$,🧠 Claude",
       "RULE-SET,ai-anthropic,🧠 Claude",
