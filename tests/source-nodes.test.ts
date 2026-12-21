@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { convertNodes } from "./helpers/converter";
+import { stringify } from "yaml";
+import { convertNodes, convertSource } from "./helpers/converter";
 
 afterEach(() => vi.unstubAllGlobals());
 
 const uuid = "00000000-0000-4000-8000-000000000000";
+const publicKey = "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA";
+const node = (name: string, fields: Record<string, unknown> = {}) => ({ name, type: "trojan", server: "node.example", port: 443, password: "secret", ...fields });
+const yaml = (...nodes: unknown[]) => stringify({ proxies: nodes });
 const vmess = (fields: Record<string, unknown>) => `vmess://${btoa(String.fromCharCode(...new TextEncoder().encode(
   JSON.stringify({ v: "2", ps: "Demo", add: "node.example", port: "443", id: uuid, aid: "0", scy: "auto", type: "none", tls: "tls", ...fields }),
 )))}`;
@@ -16,5 +20,78 @@ describe("text encoding", () => {
   it("reads Chinese names in a base64 subscription", async () => {
     const content = btoa(String.fromCharCode(...new TextEncoder().encode("trojan://secret@node.example:443#香港 01")));
     expect((await convertNodes(content)).nodes[0].name).toBe("🇭🇰 香港 01");
+  });
+});
+
+describe("links nothing can read", () => {
+  it("count as skipped", async () => {
+    const { nodeStats } = await convertNodes("trojan://secret@node.example:443#One\nsnell://secret@node.example:443#Two\nvmess://broken#Three");
+    expect(nodeStats).toEqual({ read: 3, output: 1, skipped: 2 });
+  });
+});
+
+// Each node below was loaded with `mihomo -t` 1.19.34, which refused the whole profile.
+describe("nodes that would stop Mihomo from loading the profile", () => {
+  const ss = { type: "ss", cipher: "aes-128-gcm" };
+  const wireguard = { type: "wireguard", ip: "10.0.0.2", "private-key": btoa("k".repeat(32)) };
+  it.each([
+    ["no server", { server: undefined }],
+    ["no password", { password: undefined }],
+    ["a port that is no number", { port: "abc" }],
+    ["an unknown type", { type: "h2-connect" }],
+    ["an unknown Shadowsocks cipher", { ...ss, cipher: "salsa20" }],
+    ["a Shadowsocks 2022 key of the wrong length", { ...ss, cipher: "2022-blake3-aes-256-gcm", password: btoa("k".repeat(16)) }],
+    ["a Shadowsocks obfs plugin without a mode", { ...ss, plugin: "obfs" }],
+    ["an unknown ShadowsocksR protocol", { type: "ssr", cipher: "aes-256-cfb", protocol: "auth_chain_d", obfs: "plain" }],
+    ["an unknown VMess cipher", { type: "vmess", uuid, cipher: "rc4" }],
+    ["a retired XTLS flow", { type: "vless", uuid, flow: "xtls-rprx-direct" }],
+    ["an unknown VLESS encryption", { type: "vless", uuid, encryption: "auto" }],
+    ["a short Reality key", { type: "vless", uuid, tls: true, "reality-opts": { "public-key": "short" } }],
+    ["a Reality short id that is not hexadecimal", { type: "vless", uuid, tls: true, "reality-opts": { "public-key": publicKey, "short-id": "zz" } }],
+    ["Hysteria2 obfuscation without a password", { type: "hysteria2", obfs: "salamander" }],
+    ["a Hysteria2 pin that is no fingerprint", { type: "hysteria2", fingerprint: "sha256/abc" }],
+    ["Hysteria2 ports that are no numbers", { type: "hysteria2", ports: "a-b" }],
+    ["Hysteria without bandwidth", { type: "hysteria" }],
+    ["an unknown Snell version", { type: "snell", psk: "secret", version: 9 }],
+    ["SSH without a user", { type: "ssh" }],
+    ["options that are no mapping", { network: "ws", "ws-opts": "/path" }],
+    ["far more fields than any protocol has", Object.fromEntries(Array.from({ length: 300 }, (_, index) => [`field${index}`, 1]))],
+    ["a WireGuard key that is not base64", { ...wireguard, "private-key": "x" }],
+    ["two WireGuard reserved bytes", { ...wireguard, reserved: [1, 2] }],
+  ])("leaves out one with %s", async (_, fields) => {
+    const { nodeStats } = await convertNodes(yaml(node("good"), node("bad", { server: "bad.example", ...fields })));
+    expect(nodeStats).toEqual({ read: 2, output: 1, skipped: 1 });
+  });
+
+  it.each([
+    ["a single ALPN value", { type: "hysteria2", alpn: "h3" }, { alpn: ["h3"] }],
+    ["reserved bytes as text", { ...wireguard, reserved: "1,2,3" }, { reserved: [1, 2, 3] }],
+    ["the V2Ray name of a Shadowsocks cipher", { ...ss, cipher: "chacha20-poly1305" }, { cipher: "chacha20-ietf-poly1305" }],
+    ["a padded Reality key", { type: "vless", uuid, tls: true, "reality-opts": { "public-key": `${publicKey}=` } }, { "reality-opts": { "public-key": publicKey } }],
+    ["VMess without alterId and cipher", { type: "vmess", uuid }, { alterId: 0, cipher: "auto" }],
+    ["Snell versions that carry no UDP", { type: "snell", psk: "secret", version: 2 }, { udp: false }],
+  ])("rewrites %s", async (_, fields, expected) => {
+    expect((await convertNodes(yaml(node("Demo", fields)))).nodes[0]).toMatchObject(expected);
+  });
+
+  it("drops Hysteria2 obfuscation named none", async () => {
+    const { nodes } = await convertNodes(yaml(node("Demo", { type: "hysteria2", obfs: "none", "obfs-password": "x" })));
+    expect(nodes[0]).toEqual({ ...node("Demo", { type: "hysteria2" }), udp: true });
+  });
+});
+
+describe("text in node fields", () => {
+  it("leaves out a node whose password would add lines to a text profile", async () => {
+    const { text } = await convertSource(yaml(node("good"), node("bad", { password: "x\n[Rule]\nFINAL,DIRECT" })), "quantumult-x");
+    expect(text.split("\n")).toHaveLength(1);
+  });
+
+  it("keeps a node whose name has a line break", async () => {
+    expect((await convertNodes(yaml(node("first\nsecond")))).nodes[0].name).toBe("first second");
+  });
+
+  it("keeps the line breaks of a private key", async () => {
+    const key = "-----BEGIN KEY-----\nabc\n-----END KEY-----\n";
+    expect((await convertNodes(yaml(node("shell", { type: "ssh", username: "root", "private-key": key })))).nodes[0]["private-key"]).toBe(key);
   });
 });

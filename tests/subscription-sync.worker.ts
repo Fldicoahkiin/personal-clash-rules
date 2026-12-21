@@ -27,7 +27,7 @@ describe("locally read, cloud distributed subscriptions", () => {
       name: `[Rola] 美国 · ${ip} · VPS`, type: "vless", server: "203.0.113.20", port: 443,
       uuid: `00000000-0000-4000-8000-00000000000${index + 1}`, tls: true, "skip-cert-verify": false,
       network: "tcp", flow: "xtls-rprx-vision", udp: false, servername: "tls.example", "client-fingerprint": "chrome",
-      "reality-opts": { "public-key": "example", "short-id": "12345678", "support-x25519mlkem768": true },
+      "reality-opts": { "public-key": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA", "short-id": "12345678", "support-x25519mlkem768": true },
     }));
     body.config.sources.push({ type: "node", value: stringify({ proxies: relays }) });
     const sync = () => post(body, "192.0.2.200");

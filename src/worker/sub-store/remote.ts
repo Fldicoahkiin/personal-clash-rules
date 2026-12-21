@@ -1,7 +1,7 @@
 import { ApiError } from "../api-error";
 import { hashText } from "../secrets";
 import type { SubscriptionEnv } from "../types";
-import { decodeMaybeBase64, parseProxies } from "./parse";
+import { parseSource } from "./parse";
 import { remoteSubscriptionMetadata, type RemoteSubscriptionMetadata } from "./usage";
 
 // Adapted from realchendahuang/sub-store-cloudflare under AGPL-3.0.
@@ -189,9 +189,7 @@ export async function loadRemoteSubscriptionSources(
     }
     if (!source) {
       source = await readRemoteSource(url, userAgent, byteLimit);
-      if (parseProxies(decodeMaybeBase64(source.content)).length === 0) {
-        throw new ApiError(422, "no_nodes_found", "A source returned no supported nodes; the combined profile was not replaced");
-      }
+      parseSource(source.content);
       if (env.SUBSCRIPTIONS) {
         try { await env.SUBSCRIPTIONS.put(key, JSON.stringify({ savedAt: Date.now(), source }), { expirationTtl: 300 }); }
         catch { console.warn(JSON.stringify({ event: "subscription_source_cache_unavailable", operation: "write" })); }

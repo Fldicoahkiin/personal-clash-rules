@@ -59,7 +59,7 @@ describe("cloud Rola subscriptions", () => {
     const relays = sourceNames.map((name, index) => ({ name, type: "vless", server: "203.0.113.20", port: 443,
       uuid: `00000000-0000-4000-8000-00000000000${index + 1}`, tls: true, "skip-cert-verify": false,
       network: "tcp", flow: "xtls-rprx-vision", servername: "example.com", "client-fingerprint": "chrome",
-      "reality-opts": { "public-key": "example", "short-id": "12345678", "support-x25519mlkem768": true } }));
+      "reality-opts": { "public-key": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA", "short-id": "12345678", "support-x25519mlkem768": true } }));
     const p = await preview({ sources: [{ type: "node", name: "Airport", value: uri },
       { type: "node", name: "Residential VPS", value: stringify({ proxies: relays }) }] });
     const residentialNodeNames = p.nodes.filter(node => node.name !== "Airport").map(node => node.name);

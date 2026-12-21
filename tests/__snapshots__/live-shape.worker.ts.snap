@@ -182,7 +182,7 @@ proxies:
     servername: www.example.com
     client-fingerprint: chrome
     reality-opts:
-      public-key: fake-public-key-jp1
+      public-key: 9Cf8vZkHvRyq7w3N9N6SYez8gYjtV87LAbcJ08OhM4Y
       short-id: 0a1b2c3d
   - name: 🇯🇵 日本 AWS08
     type: vless
@@ -196,7 +196,7 @@ proxies:
     servername: www.example.com
     client-fingerprint: chrome
     reality-opts:
-      public-key: fake-public-key-jp8
+      public-key: EGCkQNX2S5fOCPze2iuyFHzKxVSc_bo7cFTKLA5yUDY
       short-id: 0a1b2c3d
   - name: 🇺🇸 美国 01
     type: vless
@@ -239,7 +239,7 @@ proxies:
     servername: www.example.com
     client-fingerprint: chrome
     reality-opts:
-      public-key: fake-public-key-hk1
+      public-key: u-o0PbKbG-6qNY1WloqR-uAe4DOnWvmtXTzG9yT04Gc
       short-id: 0a1b2c3d
   - name: 🇨🇳 台湾 01
     type: vless
@@ -253,7 +253,7 @@ proxies:
     servername: www.example.com
     client-fingerprint: chrome
     reality-opts:
-      public-key: fake-public-key-tw1
+      public-key: iWyEDIH139K-WjMzbLksVfoOCIUSJHmJP8kdQaTeKx0
       short-id: 0a1b2c3d
   - name: "[DigitalOcean] 美国 San Francisco · 192.0.2.50"
     type: vless
@@ -268,7 +268,7 @@ proxies:
     client-fingerprint: chrome
     skip-cert-verify: false
     reality-opts:
-      public-key: fake-public-key-vps
+      public-key: uYlV9Hi0Iqf9v4iulHdN_iAXGEJBvpWGazCLA7iSTk0
       short-id: 4e5f6a7b
   - name: "[Rola] 美国 · 203.0.113.10"
     type: socks5
@@ -1233,14 +1233,14 @@ rules:
 exports[`stored production subscription shape > renders the paired Shadowrocket node list and rules without leaking credentials into the rules 1`] = `
 "ss://YWVzLTEyOC1nY206aW5mby1vbmx5QDEyNy4wLjAuMTox#%E5%89%A9%E4%BD%99%E6%B5%81%E9%87%8F%EF%BC%9A3.81%20TB
 ss://YWVzLTEyOC1nY206aW5mby1vbmx5QDEyNy4wLjAuMToy#%E5%A5%97%E9%A4%90%E5%88%B0%E6%9C%9F%EF%BC%9A%E9%95%BF%E6%9C%9F%E6%9C%89%E6%95%88
-vless://11111111-1111-4111-8111-111111111101@jp1.airport.example:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk=fake-public-key-jp1&sid=0a1b2c3d&spx=%2F&type=tcp&flow=xtls-rprx-vision#%F0%9F%87%AF%F0%9F%87%B5%20%E6%97%A5%E6%9C%AC%20AWS01
-vless://11111111-1111-4111-8111-111111111108@jp8.airport.example:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk=fake-public-key-jp8&sid=0a1b2c3d&spx=%2F&type=tcp&flow=xtls-rprx-vision#%F0%9F%87%AF%F0%9F%87%B5%20%E6%97%A5%E6%9C%AC%20AWS08
+vless://11111111-1111-4111-8111-111111111101@jp1.airport.example:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk=9Cf8vZkHvRyq7w3N9N6SYez8gYjtV87LAbcJ08OhM4Y&sid=0a1b2c3d&spx=%2F&type=tcp&flow=xtls-rprx-vision#%F0%9F%87%AF%F0%9F%87%B5%20%E6%97%A5%E6%9C%AC%20AWS01
+vless://11111111-1111-4111-8111-111111111108@jp8.airport.example:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk=EGCkQNX2S5fOCPze2iuyFHzKxVSc_bo7cFTKLA5yUDY&sid=0a1b2c3d&spx=%2F&type=tcp&flow=xtls-rprx-vision#%F0%9F%87%AF%F0%9F%87%B5%20%E6%97%A5%E6%9C%AC%20AWS08
 vless://11111111-1111-4111-8111-111111111201@us1.airport.example:443?encryption=none&security=tls&sni=us1.airport.example&type=ws&path=%2Ffake-path&host=us1.airport.example#%F0%9F%87%BA%F0%9F%87%B8%20%E7%BE%8E%E5%9B%BD%2001
 hysteria2://fake-hy2-password@us2.airport.example:8443?sni=us2.airport.example#%F0%9F%87%BA%F0%9F%87%B8%20%E7%BE%8E%E5%9B%BD%20Hy2%2001
 hysteria2://fake-hy2-password@sg1.airport.example:8443?sni=sg1.airport.example#%F0%9F%87%B8%F0%9F%87%AC%20%E6%96%B0%E5%8A%A0%E5%9D%A1%2001
-vless://11111111-1111-4111-8111-111111111301@hk1.airport.example:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk=fake-public-key-hk1&sid=0a1b2c3d&spx=%2F&type=tcp&flow=xtls-rprx-vision#%F0%9F%87%AD%F0%9F%87%B0%20%E9%A6%99%E6%B8%AF%2001
-vless://11111111-1111-4111-8111-111111111401@tw1.airport.example:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk=fake-public-key-tw1&sid=0a1b2c3d&spx=%2F&type=tcp&flow=xtls-rprx-vision#%F0%9F%87%A8%F0%9F%87%B3%20%E5%8F%B0%E6%B9%BE%2001
-vless://22222222-2222-4222-8222-222222222222@192.0.2.50:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk=fake-public-key-vps&sid=4e5f6a7b&spx=%2F&type=tcp&flow=xtls-rprx-vision#%5BDigitalOcean%5D%20%E7%BE%8E%E5%9B%BD%20San%20Francisco%20%C2%B7%20192.0.2.50
+vless://11111111-1111-4111-8111-111111111301@hk1.airport.example:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk=u-o0PbKbG-6qNY1WloqR-uAe4DOnWvmtXTzG9yT04Gc&sid=0a1b2c3d&spx=%2F&type=tcp&flow=xtls-rprx-vision#%F0%9F%87%AD%F0%9F%87%B0%20%E9%A6%99%E6%B8%AF%2001
+vless://11111111-1111-4111-8111-111111111401@tw1.airport.example:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk=iWyEDIH139K-WjMzbLksVfoOCIUSJHmJP8kdQaTeKx0&sid=0a1b2c3d&spx=%2F&type=tcp&flow=xtls-rprx-vision#%F0%9F%87%A8%F0%9F%87%B3%20%E5%8F%B0%E6%B9%BE%2001
+vless://22222222-2222-4222-8222-222222222222@192.0.2.50:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk=uYlV9Hi0Iqf9v4iulHdN_iAXGEJBvpWGazCLA7iSTk0&sid=4e5f6a7b&spx=%2F&type=tcp&flow=xtls-rprx-vision#%5BDigitalOcean%5D%20%E7%BE%8E%E5%9B%BD%20San%20Francisco%20%C2%B7%20192.0.2.50
 socks5://fake-acc:fake-pass-01@203.0.113.10:9004#%5BRola%5D%20%E7%BE%8E%E5%9B%BD%20%C2%B7%20203.0.113.10
 socks5://fake-acc:fake-pass-02@198.51.100.11:5782#%5BRola%5D%20%E7%BE%8E%E5%9B%BD%20Las%20Vegas%20%C2%B7%20198.51.100.11"
 `;

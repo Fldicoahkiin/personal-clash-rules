@@ -399,9 +399,9 @@ async function generateTarget(
   const selfHosted = await selfHostedNodeNames(env, config, nodes);
   const outputNodeCount = countTargetCompatibleNodes(nodes, target);
   const nodeStats: NodeStats = {
-    read: normalized.inputNodeCount,
+    read: normalized.inputNodeCount + normalized.rejectedNodeCount,
     output: outputNodeCount,
-    skipped: nodes.length - outputNodeCount,
+    skipped: normalized.rejectedNodeCount + nodes.length - outputNodeCount,
     ...(normalized.inputNodeCount > normalized.nodes.length ? { deduplicated: normalized.inputNodeCount - normalized.nodes.length } : {}),
   };
   if (nodes.length === 0) {

@@ -4,7 +4,7 @@ import { countryGroupNames, mihomoProxyGroups } from "../../config/mihomo-policy
 import { ApiError } from "../api-error";
 import type { SubscriptionNode } from "../node-transforms";
 import type { SubscriptionEnv } from "../types";
-import { decodeMaybeBase64, parseProxies } from "./parse";
+import { decodeMaybeBase64, parseSource } from "./parse";
 import { loadRemoteSubscriptionSources, maximumRemoteSources, type RemoteSubscriptionSource } from "./remote";
 import type { ProxyNode } from "./types";
 import { combineSubscriptionUsage, type RemoteSubscriptionMetadata, type SubscriptionUsage } from "./usage";
@@ -56,6 +56,7 @@ export async function normalizeSourceBundle(
   },
 ): Promise<{
   inputNodeCount: number;
+  rejectedNodeCount: number;
   nodes: SubscriptionNode[];
   profileName?: string;
   remoteMetadata: RemoteSubscriptionMetadata[];
@@ -67,12 +68,11 @@ export async function normalizeSourceBundle(
   }
   const remote = input.resolvedSources ?? await loadRemoteSubscriptionSources(env, input.subscriptionUrls, input.sourceUserAgent || "clash.meta", input.resourceLimits?.sourceBytes);
   if (remote.length !== input.subscriptionUrls.length) throw new ApiError(400, "invalid_source_snapshot", "Source snapshot does not match the configuration");
-  const parsed = [
+  const sources = [
     ...remote.map((source) => source.content),
     ...input.nodes,
-  ].flatMap((content, index) => {
-    const nodes = parseProxies(decodeMaybeBase64(content));
-    if (nodes.length === 0) throw new ApiError(422, "no_nodes_found", "A source returned no supported nodes; the combined profile was not replaced");
+  ].map(parseSource);
+  const parsed = sources.flatMap(({ nodes }, index) => {
     const sourceName = remote.length > 1 ? remote[index]?.metadata.profileName : undefined;
     return sourceName ? nodes.map(node => ({ ...node, name: `[${sourceName}] ${node.name}` })) : nodes;
   });
@@ -96,6 +96,7 @@ export async function normalizeSourceBundle(
   }
   return {
     inputNodeCount: parsed.length,
+    rejectedNodeCount: sources.reduce((sum, { rejected }) => sum + rejected, 0),
     nodes: prepareNodes(parsed),
     remoteMetadata: remote.map((source) => source.metadata),
     ...(upstreamConfig ? { upstreamConfig } : {}),

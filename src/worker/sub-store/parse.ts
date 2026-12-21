@@ -1,10 +1,18 @@
 import JSON5 from "json5";
 import { parse as parseYaml } from "yaml";
 
+import { ApiError } from "../api-error";
+import { readNode } from "./check-node";
 import { decodeBase64UrlText, stripUndefined } from "./codec";
 import { parseClientProxyLine } from "./parse-client-lines";
 import { parseProxyUri } from "./parse-uri";
 import type { ProxyNode } from "./types";
+
+/** `rejected` counts entries that are meant to be nodes but cannot be read or loaded. */
+export type ParsedProxies = { nodes: ProxyNode[]; rejected: number };
+
+// A proxy link in any scheme. A web address is a node only when it parses as one, so notices do not count as lost nodes.
+const nodeLink = /^(?!https?:)[a-z][a-z0-9+.-]*:\/\//i;
 
 // Adapted from realchendahuang/sub-store-cloudflare under AGPL-3.0.
 export function decodeMaybeBase64(raw: string) {
@@ -13,6 +21,12 @@ export function decodeMaybeBase64(raw: string) {
 
   const decoded = decodeBase64UrlText(text.replace(/\s+/g, ""));
   return looksLikeStructuredSubscription(decoded.trim()) ? decoded : raw;
+}
+
+export function parseSource(content: string): ParsedProxies {
+  const parsed = parseProxies(decodeMaybeBase64(content));
+  if (parsed.nodes.length === 0) throw new ApiError(422, "no_nodes_found", "A source returned no supported nodes; the combined profile was not replaced");
+  return parsed;
 }
 
 function looksLikeStructuredSubscription(text: string) {
@@ -25,41 +39,48 @@ function looksLikeStructuredSubscription(text: string) {
   );
 }
 
-export function parseProxies(raw: string): ProxyNode[] {
+function parseProxies(raw: string): ParsedProxies {
   const text = raw.trim();
-  if (!text) return [];
-  if (/^\s*[\[{]/.test(text)) return parseJsonProxies(text);
-  if (/^\s*proxies\s*:/m.test(text)) return parseYamlProxies(text);
-  return parseProxyLines(text);
+  if (/^\s*[\[{]/.test(text)) return readNodes(jsonProxies(text));
+  if (/^\s*proxies\s*:/m.test(text)) return readNodes(yamlProxies(text));
+  return readNodes(lineProxies(text));
 }
 
-function parseJsonProxies(raw: string) {
+function readNodes(candidates: unknown[]): ParsedProxies {
+  const nodes = candidates.flatMap((candidate) => {
+    const proxy = normalizeProxy(candidate);
+    const node = proxy?.name.trim() ? readNode(proxy) : undefined;
+    return node ? [node] : [];
+  });
+  return { nodes, rejected: candidates.length - nodes.length };
+}
+
+function jsonProxies(raw: string): unknown[] {
   try {
     const payload = JSON5.parse(raw);
-    const proxies = Array.isArray(payload) ? payload : Array.isArray(payload.proxies) ? payload.proxies : [];
-    return proxies.map(normalizeProxy).filter(isProxyNode);
+    return Array.isArray(payload) ? payload : Array.isArray(payload.proxies) ? payload.proxies : [];
   } catch {
     return [];
   }
 }
 
-function parseYamlProxies(raw: string) {
+function yamlProxies(raw: string): unknown[] {
   try {
     const payload = parseYaml(raw) as { proxies?: unknown };
-    const proxies = Array.isArray(payload?.proxies) ? payload.proxies : [];
-    return proxies.map(normalizeProxy).filter(isProxyNode);
+    return Array.isArray(payload?.proxies) ? payload.proxies : [];
   } catch {
     return [];
   }
 }
 
-function parseProxyLines(raw: string) {
+function lineProxies(raw: string): unknown[] {
   return raw
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#") && !line.startsWith(";") && !/^\[[^\]]+\]$/.test(line))
-    .map((line, index) => parseProxyUri(line, index) || parseClientProxyLine(line, index))
-    .filter(isProxyNode);
+    .map((line, index) => ({ line, node: parseProxyUri(line, index) || parseClientProxyLine(line, index) }))
+    .filter(({ line, node }) => node || nodeLink.test(line))
+    .map(({ node }) => node);
 }
 
 function normalizeProxy(input: unknown): ProxyNode | undefined {
@@ -67,12 +88,9 @@ function normalizeProxy(input: unknown): ProxyNode | undefined {
   const proxy = input as Record<string, unknown>;
   return stripUndefined({
     ...proxy,
-    name: String(proxy.name || ""),
+    // Broken emoji and line breaks in a name would stop link encoding or split a line.
+    name: String(proxy.name || "").replace(/[\p{Cc}\p{Cs}\u2028\u2029]+/gu, " "),
     type: String(proxy.type || ""),
     port: proxy.port === undefined ? undefined : Number(proxy.port),
   });
-}
-
-function isProxyNode(input: ProxyNode | undefined): input is ProxyNode {
-  return Boolean(input?.name && input.type);
 }

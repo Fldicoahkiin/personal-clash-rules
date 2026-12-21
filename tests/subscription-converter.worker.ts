@@ -57,7 +57,7 @@ describe("native subscription converter", () => {
 
   it("keeps VLESS and Hysteria2 transport fields when converting for Verge and FlClash", async () => {
     const proxies = [
-      { name: "JP", type: "vless", server: "node.example", port: 443, uuid: "00000000-0000-4000-8000-000000000000", tls: true, network: "ws", servername: "sni.example", "client-fingerprint": "chrome", "packet-encoding": "xudp", "ws-opts": { path: "/path?ed=2048", headers: { Host: "host.example" } }, "reality-opts": { "public-key": "key", "short-id": "" } },
+      { name: "JP", type: "vless", server: "node.example", port: 443, uuid: "00000000-0000-4000-8000-000000000000", tls: true, network: "ws", servername: "sni.example", "client-fingerprint": "chrome", "packet-encoding": "xudp", "ws-opts": { path: "/path?ed=2048", headers: { Host: "host.example" } }, "reality-opts": { "public-key": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA", "short-id": "" } },
       { name: "SG", type: "hysteria2", server: "hy.example", port: 443, password: "dummy", sni: "sni.example", "skip-cert-verify": true, ports: "443,500-600", obfs: "salamander", "obfs-password": "dummy-obfs" },
     ];
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ proxies, dns: { enable: true, nameserver: ["https://dns.example/dns-query"] }, ipv6: false })));
@@ -95,7 +95,7 @@ describe("native subscription converter", () => {
       subscriptionUrls: [],
       nodes: [
         `ss://${userInfo}@us.example.com:8388#US-01`,
-        "vless://00000000-0000-4000-8000-000000000000@jp.example.com:443?security=reality&sni=example.com&pbk=public-key&sid=01#JP-01",
+        "vless://00000000-0000-4000-8000-000000000000@jp.example.com:443?security=reality&sni=example.com&pbk=AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA&sid=01#JP-01",
       ],
     });
 
@@ -111,7 +111,7 @@ describe("native subscription converter", () => {
         type: "vless",
         server: "jp.example.com",
         tls: true,
-        "reality-opts": expect.objectContaining({ "public-key": "public-key" }),
+        "reality-opts": expect.objectContaining({ "public-key": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA" }),
       }),
     ]);
   });
