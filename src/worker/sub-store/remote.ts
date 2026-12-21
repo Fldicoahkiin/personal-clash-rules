@@ -32,16 +32,10 @@ function isPrivateIpv4(hostname: string): boolean {
     || octets[0] >= 224;
 }
 
-function isPrivateIpv6(hostname: string): boolean {
-  const address = hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  return address === "::"
-    || address === "::1"
-    || address.startsWith("fc")
-    || address.startsWith("fd")
-    || /^fe[89ab]/u.test(address)
-    || address.startsWith("::ffff:127.")
-    || address.startsWith("::ffff:10.")
-    || address.startsWith("::ffff:192.168.");
+// Global unicast is 2000::/3. Mapped, NAT64 and 6to4 addresses can carry a private IPv4 address; the last sit inside it.
+function isPublicIpv6(hostname: string): boolean {
+  const prefix = parseInt(hostname.slice(1), 16);
+  return prefix >= 0x2000 && prefix <= 0x3fff && prefix !== 0x2002;
 }
 
 export function parseRemoteSubscriptionUrl(value: string): URL {
@@ -52,7 +46,7 @@ export function parseRemoteSubscriptionUrl(value: string): URL {
     throw new ApiError(400, "invalid_subscription_url", "Subscription source is not a valid URL");
   }
 
-  const hostname = url.hostname.toLowerCase();
+  const hostname = url.hostname.toLowerCase().replace(/\.$/u, "");
   if (url.protocol !== "https:") {
     throw new ApiError(400, "invalid_subscription_url", "Subscription source must use HTTPS");
   }
@@ -61,7 +55,7 @@ export function parseRemoteSubscriptionUrl(value: string): URL {
     || hostname.endsWith(".localhost")
     || hostname.endsWith(".local")
     || isPrivateIpv4(hostname)
-    || (hostname.includes(":") && isPrivateIpv6(hostname))
+    || (hostname.startsWith("[") && !isPublicIpv6(hostname))
   ) {
     throw new ApiError(400, "invalid_subscription_url", "Subscription source must use a public host");
   }

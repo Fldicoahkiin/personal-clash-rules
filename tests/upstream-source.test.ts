@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { normalizeSourceBundle } from "../src/worker/sub-store/normalize";
-import { readRemoteSource } from "../src/worker/sub-store/remote";
+import { parseRemoteSubscriptionUrl, readRemoteSource } from "../src/worker/sub-store/remote";
 import type { SubscriptionEnv } from "../src/worker/types";
 
 describe("subscription upstream failures", () => {
@@ -70,5 +70,16 @@ describe("subscription upstream failures", () => {
       await expect(readRemoteSource("https://provider.example/sub", "clash.meta")).rejects.toMatchObject({ code: "source_failed", upstream: { challenge: true } });
       await expect(readRemoteSource("https://provider.example/sub", "clash.meta")).resolves.toMatchObject({ content: "proxies: []" });
     } finally { spy.mockRestore(); }
+  });
+});
+
+describe("subscription addresses", () => {
+  it.each(["https://[::ffff:127.0.0.1]/sub", "https://[64:ff9b::7f00:1]/sub", "https://[2002:7f00:1::]/sub", "https://[::1]/sub", "https://localhost./sub", "https://printer.local./sub"])(
+    "refuses %s, which can lead into a private network", (address) => {
+      expect(() => parseRemoteSubscriptionUrl(address)).toThrow("public host");
+    });
+
+  it("accepts a public IPv6 address", () => {
+    expect(parseRemoteSubscriptionUrl("https://[2606:4700::1111]/sub").hostname).toBe("[2606:4700::1111]");
   });
 });
