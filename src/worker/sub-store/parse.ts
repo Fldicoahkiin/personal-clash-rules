@@ -45,20 +45,21 @@ function noNodes() {
   return new ApiError(422, "no_nodes_found", "A source returned no supported nodes; the combined profile was not replaced");
 }
 
+// `^` tries every line, so the patterns stay within one: `\s` would run over blank lines again from each of them.
 function looksLikeStructuredSubscription(text: string) {
   return (
     /^[a-z][a-z0-9+.-]*:\/\//im.test(text)
-    || /^\s*(proxies|proxy-groups|rules)\s*:/m.test(text)
+    || /^[ \t]*(proxies|proxy-groups|rules)[ \t]*:/m.test(text)
     || /^\s*[\[{]/.test(text)
-    || /^\s*(shadowsocks|vmess|vless|trojan|http|socks5|anytls)\s*=/im.test(text)
-    || /^\s*[^=\n]{1,80}\s*=\s*(ss|shadowsocks|ssr|vmess|vless|trojan|http|https|socks5|socks5-tls|hysteria2|hysteria|anytls|tuic|tuic-v5)\s*,/im.test(text)
+    || /^[ \t]*(shadowsocks|vmess|vless|trojan|http|socks5|anytls)[ \t]*=/im.test(text)
+    || /^[^=\n]{1,200}=[ \t]*(ss|shadowsocks|ssr|vmess|vless|trojan|http|https|socks5|socks5-tls|hysteria2|hysteria|anytls|tuic|tuic-v5)[ \t]*,/im.test(text)
   );
 }
 
 function parseProxies(raw: string): ParsedProxies {
   const text = raw.trim();
   if (/^\s*[\[{]/.test(text)) return readNodes(jsonProxies(text));
-  if (/^\s*proxies\s*:/m.test(text)) return readNodes(yamlProxies(text));
+  if (/^[ \t]*proxies[ \t]*:/m.test(text)) return readNodes(yamlProxies(text));
   return readNodes(lineProxies(text));
 }
 
