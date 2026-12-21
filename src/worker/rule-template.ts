@@ -3,13 +3,18 @@ import { ApiError } from "./api-error";
 import { parseRemoteSubscriptionUrl, readRemoteSource } from "./sub-store/remote";
 import { dnsProxyGroup, dnsProxyGroupName } from "./mihomo-dns";
 
+// Profiles are this service's own output. Checking their keys for repeats compares every inherited host with all others.
+function parseProfile(profile: string): unknown {
+  return parse(profile, { uniqueKeys: false });
+}
+
 function invalid(): never {
   throw new ApiError(422, "unsupported_rule_template", "Template requires supported ruleset and custom_proxy_group directives");
 }
 
 // ACL4SSR's INI format is data only: never execute scripts or load local paths.
 export function applyRuleTemplate(profile: string, ini: string): string {
-  const config = parse(profile) as Record<string, unknown>;
+  const config = parseProfile(profile) as Record<string, unknown>;
   const groups: Array<Record<string, unknown>> = [];
   const rules: string[] = [];
   const providers: Record<string, unknown> = {};
@@ -84,7 +89,7 @@ export function applyRuleTemplate(profile: string, ini: string): string {
 }
 
 export async function expandProfileRules(profile: string, assets?: Pick<Env["ASSETS"], "fetch">): Promise<string> {
-  const config = parse(profile) as { rules: string[]; "rule-providers"?: Record<string, { url: string; format: string; behavior: string }> };
+  const config = parseProfile(profile) as { rules: string[]; "rule-providers"?: Record<string, { url: string; format: string; behavior: string }> };
   const providers = Object.entries(config["rule-providers"] || {});
   // Flacier publishes 35 lists; 40 plus the template fetch stays under the free plan's 50 subrequests.
   if (providers.length > 40) throw new ApiError(413, "output_too_large", "Rule expansion supports at most 40 sources");
