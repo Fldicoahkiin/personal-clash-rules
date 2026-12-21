@@ -69,7 +69,13 @@ function egernRules(updateIntervalSeconds: number): Array<Record<string, unknown
       rules.push({ default: { policy: "DEFAULT" } });
       continue;
     }
-    if (!rule.startsWith("RULE-SET,")) {
+    const [kind, value, rulePolicy, ...ruleOptions] = rule.split(",");
+    const inline = { "DOMAIN-SUFFIX": "domain_suffix", "IP-CIDR": "ip_cidr", GEOIP: "geoip" }[kind];
+    if (inline) {
+      rules.push({ [inline]: { match: value, policy: rulePolicy, ...(ruleOptions.includes("no-resolve") ? { no_resolve: true } : {}) } });
+      continue;
+    }
+    if (kind !== "RULE-SET") {
       continue;
     }
     const [, name, policy, ...options] = rule.split(",");

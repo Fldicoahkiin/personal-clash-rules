@@ -156,82 +156,83 @@ function toQxProxyLine(proxy: ProxyNode) {
   return undefined;
 }
 
+// Egern keys each node by its protocol and keeps TLS for VMess and VLESS inside `transport`.
+export function egernCanRepresent(proxy: ProxyNode): boolean {
+  if (proxy.type === "vmess" || proxy.type === "vless") return egernTransport(proxy) !== null;
+  if (proxy.type === "trojan") return !proxy.network || proxy.network === "tcp" || proxy.network === "ws";
+  return true;
+}
+
 function toEgernProxy(proxy: ProxyNode) {
-  const common = stripUndefined({
-    name: proxy.name,
-    server: proxy.server,
-    port: proxy.port,
-    tfo: proxy.tfo,
-    udp_relay: proxy.udp,
-  });
+  const base = { name: proxy.name, server: proxy.server, port: proxy.port };
+  const relay = { tfo: proxy.tfo, udp_relay: proxy.udp };
+  const tls = { sni: proxy.sni || proxy.servername, skip_tls_verify: proxy["skip-cert-verify"], fingerprint_sha256: proxy.fingerprint };
 
   if (proxy.type === "ss") {
-    return stripUndefined({ ...common, type: "shadowsocks", method: proxy.cipher, password: proxy.password });
+    return { shadowsocks: stripUndefined({ ...base, method: proxy.cipher, password: proxy.password, ...relay }) };
   }
-  if (proxy.type === "vmess" || proxy.type === "vless") {
-    return stripUndefined({
-      ...common,
-      type: proxy.type,
-      uuid: proxy.uuid,
-      alter_id: proxy.alterId,
-      security: proxy.type === "vmess" ? proxy.cipher || "auto" : undefined,
-      flow: proxy.flow,
-      tls: proxy.tls,
-      sni: proxy.servername,
-      network: proxy.network,
-      ws_opts: egernWsOptions(proxy),
-      reality: egernRealityOptions(proxy),
-    });
+  if (proxy.type === "vmess") {
+    return { vmess: stripUndefined({
+      ...base, user_id: proxy.uuid, security: proxy.cipher || "auto", legacy: Number(proxy.alterId) > 0 || undefined,
+      ...relay, transport: egernTransport(proxy) ?? undefined,
+    }) };
   }
-  if (proxy.type === "trojan" || proxy.type === "anytls" || proxy.type === "hysteria2") {
-    return stripUndefined({
-      ...common,
-      type: proxy.type,
-      password: proxy.password,
-      sni: proxy.sni || proxy.servername,
-      skip_tls_verify: proxy["skip-cert-verify"],
-      obfs: proxy.obfs,
-      obfs_password: proxy["obfs-password"],
-      reality: egernRealityOptions(proxy),
-    });
+  if (proxy.type === "vless") {
+    return { vless: stripUndefined({ ...base, user_id: proxy.uuid, flow: proxy.flow, ...relay, transport: egernTransport(proxy) ?? undefined }) };
   }
-  if (proxy.type === "http" || proxy.type === "socks5") {
-    return stripUndefined({
-      ...common,
-      type: proxy.type === "http" && proxy.tls ? "https" : proxy.tls ? "socks5_tls" : proxy.type,
-      username: proxy.username,
-      password: proxy.password,
-      skip_tls_verify: proxy["skip-cert-verify"],
-    });
+  if (proxy.type === "trojan") {
+    const wsOpts = proxy["ws-opts"] as { path?: unknown; headers?: Record<string, unknown> } | undefined;
+    return { trojan: stripUndefined({
+      ...base, password: proxy.password, ...tls, reality: egernRealityOptions(proxy), ...relay,
+      websocket: proxy.network === "ws" ? stripUndefined({ path: wsOpts?.path || "/", host: wsHeaderHost(wsOpts) }) : undefined,
+    }) };
+  }
+  if (proxy.type === "anytls") {
+    return { anytls: stripUndefined({ ...base, password: proxy.password, ...tls, reality: egernRealityOptions(proxy), ...relay }) };
+  }
+  if (proxy.type === "hysteria2") {
+    return { hysteria2: stripUndefined({ ...base, auth: proxy.password, ...tls, obfs: proxy.obfs, obfs_password: proxy["obfs-password"] }) };
   }
   if (proxy.type === "tuic") {
-    return stripUndefined({
-      ...common,
-      type: "tuic",
-      uuid: proxy.uuid,
-      password: proxy.password,
-      sni: proxy.sni,
-      skip_tls_verify: proxy["skip-cert-verify"],
-    });
+    return { tuic: stripUndefined({
+      ...base, uuid: proxy.uuid, password: proxy.password, ...tls,
+      alpn: Array.isArray(proxy.alpn) ? proxy.alpn : undefined, udp_relay_mode: proxy["udp-relay-mode"],
+    }) };
+  }
+  if (proxy.type === "http") {
+    return proxy.tls
+      ? { https: stripUndefined({ ...base, username: proxy.username, password: proxy.password, ...tls, tfo: proxy.tfo }) }
+      : { http: stripUndefined({ ...base, username: proxy.username, password: proxy.password, tfo: proxy.tfo }) };
+  }
+  if (proxy.type === "socks5") {
+    return proxy.tls
+      ? { socks5_tls: stripUndefined({ ...base, username: proxy.username, password: proxy.password, ...tls, ...relay }) }
+      : { socks5: stripUndefined({ ...base, username: proxy.username, password: proxy.password, ...relay }) };
   }
   if (proxy.type === "wireguard") {
-    return stripUndefined({
-      ...common,
-      type: "wireguard",
-      private_key: proxy["private-key"],
-      public_key: proxy["public-key"],
-      pre_shared_key: proxy["pre-shared-key"],
-      address: proxy.ip,
-      ipv6_address: proxy.ipv6,
-    });
+    return { wireguard: stripUndefined({
+      ...base, private_key: proxy["private-key"], peer_public_key: proxy["public-key"], preshared_key: proxy["pre-shared-key"],
+      reserved: Array.isArray(proxy.reserved) ? proxy.reserved : undefined, local_ipv4: proxy.ip, local_ipv6: proxy.ipv6, mtu: proxy.mtu,
+    }) };
   }
   return undefined;
 }
 
-function egernWsOptions(proxy: ProxyNode) {
+function egernTransport(proxy: ProxyNode): Record<string, unknown> | undefined | null {
   const wsOpts = proxy["ws-opts"] as { path?: unknown; headers?: Record<string, unknown> } | undefined;
-  if (proxy.network !== "ws") return undefined;
-  return stripUndefined({ path: wsOpts?.path || "/", headers: wsOpts?.headers });
+  const grpcOpts = proxy["grpc-opts"] as { "grpc-service-name"?: unknown } | undefined;
+  const tls = stripUndefined({ sni: proxy.servername, skip_tls_verify: proxy["skip-cert-verify"], fingerprint_sha256: proxy.fingerprint });
+  if (!proxy.network || proxy.network === "tcp") {
+    return proxy.tls ? { tls: stripUndefined({ ...tls, reality: egernRealityOptions(proxy) }) } : undefined;
+  }
+  if (proxy.network === "ws") {
+    const ws = stripUndefined({ path: wsOpts?.path || "/", headers: wsOpts?.headers });
+    return proxy.tls ? { wss: { ...ws, ...tls } } : { ws };
+  }
+  if (proxy.network === "grpc" && proxy.tls) {
+    return { grpc: stripUndefined({ service_name: grpcOpts?.["grpc-service-name"] || undefined, ...tls, reality: egernRealityOptions(proxy) }) };
+  }
+  return null;
 }
 
 function egernRealityOptions(proxy: ProxyNode) {
