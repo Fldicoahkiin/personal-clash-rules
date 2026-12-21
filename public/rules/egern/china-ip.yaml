@@ -1,3 +1,4 @@
+no_resolve: true
 ip_cidr_set:
   - 1.1.8.0/24
   - 1.2.4.0/24

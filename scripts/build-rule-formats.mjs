@@ -44,8 +44,12 @@ function groupedRule(rules, fieldIndex) {
   return result;
 }
 
+const isIpRule = (rule) => rule.type.startsWith("IP-CIDR");
+
+// Egern reads no_resolve from the file: a set of nothing but addresses must not make it look every domain up.
 export function renderEgernRuleSet(content) {
-  return stringify(groupedRule(parseClassicalRules(content), 0));
+  const rules = parseClassicalRules(content);
+  return stringify({ ...(rules.every(isIpRule) ? { no_resolve: true } : {}), ...groupedRule(rules, 0) });
 }
 
 export function renderSingBoxRuleSet(content) {
@@ -54,6 +58,10 @@ export function renderSingBoxRuleSet(content) {
     rules: [groupedRule(parseClassicalRules(content), 1)],
   }, null, 2)}\n`;
 }
+
+// Short lists that some clients need written into the profile: they drop no-resolve on a rule-set reference, or
+// take host names but no rule sets where a resolver is assigned.
+const inlinedRuleSets = ["private-domain", "private-ip", "ai-anthropic-ip"];
 
 async function main() {
   const manifest = parse(await readFile(
@@ -72,6 +80,12 @@ async function main() {
       await writeFile(destination, content, "utf8");
     }
   }
+  const inlined = Object.fromEntries(await Promise.all(inlinedRuleSets.map(async (id) => {
+    const { path } = manifest.ruleSets.find((ruleSet) => ruleSet.id === id);
+    const rules = parseClassicalRules(await readFile(resolve(repositoryRoot, "public", path), "utf8"));
+    return [id, rules.map(({ type, value }) => `${type},${value}`)];
+  })));
+  await writeFile(resolve(repositoryRoot, "src/config/inlined-rules.json"), `${JSON.stringify(inlined, null, 2)}\n`, "utf8");
   const policyModule = await build({
     entryPoints: [resolve(repositoryRoot, "src/config/mihomo-policy.ts")],
     bundle: true,
