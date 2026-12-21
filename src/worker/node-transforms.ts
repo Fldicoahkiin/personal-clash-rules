@@ -1,9 +1,11 @@
 import {
   countryGroupNames,
   countryFlagRules,
+  mihomoPolicyDisplayNames,
   mihomoProxyGroups,
 } from "../config/mihomo-policy";
 import { ApiError } from "./api-error";
+import { dnsProxyGroupName } from "./mihomo-dns";
 
 export type NodeSortMode = "source" | "name-asc" | "name-desc";
 
@@ -172,8 +174,15 @@ export function applyNodeTransforms(
     replacement: rule.replacement,
   }));
   const names = new Set([
+    // Built-in policies and the groups the outputs add under their displayed names.
     "DIRECT",
     "REJECT",
+    "REJECT-DROP",
+    "PASS",
+    "COMPATIBLE",
+    "PROXY",
+    dnsProxyGroupName,
+    ...Object.values(mihomoPolicyDisplayNames),
     // Keep prior collision suffixes stable for existing node selections.
     ...Object.keys(countryGroupNames),
     ...mihomoProxyGroups.map((group) => group.name),

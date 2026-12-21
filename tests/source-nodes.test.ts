@@ -244,3 +244,9 @@ describe("text in node fields", () => {
     expect((await convertNodes(yaml(node("shell", { type: "ssh", username: "root", "private-key": key })))).nodes[0]["private-key"]).toBe(key);
   });
 });
+
+describe("node names", () => {
+  it.each(["♻️ 自动选择", "DNS-PROXY", "PASS"])("do not take the name of the policy %s", async (name) => {
+    expect((await convertNodes(yaml(node(name)))).nodes[0].name).toBe(`${name} · 2`);
+  });
+});
