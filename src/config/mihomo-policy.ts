@@ -63,7 +63,7 @@ export const mihomoProfileRuleProviders = {
   },
 };
 
-export const metadataFilter = "(?i)(剩余|流量|到期|官网|客服|订阅)";
+export const metadataFilter = "(?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)";
 export const mihomoPolicyDisplayNames: Record<string, string> = {
   GLOBAL: "GLOBAL", AUTO: "♻️ 自动选择", AI: "🤖 AI", CLAUDE: "🧠 Claude", APPLE: "🍎 Apple",
   ICLOUD: "☁️ iCloud", "APPLE-MEDIA": "🎧 Apple 媒体", "APPLE-INTELLIGENCE": "✨ Apple 智能",
@@ -98,30 +98,31 @@ export const countryGroupNames: Record<string, string> = {
   TW: "🇨🇳 台湾", KR: "🇰🇷 韩国", EU: "🇪🇺 欧洲",
 };
 
+// A code may be followed by the node's number (HK01). GB after a number is a data quota.
 export const countryNodeFilters = {
-  US: "🇺🇸|美国|美國|United States|Los Angeles|Seattle|San Jose|New York|Dallas|Chicago|(^|[ _-])(US|USA)([ _-]|$)",
-  JP: "🇯🇵|日本|Japan|Tokyo|Osaka|(^|[ _-])JP([ _-]|$)",
-  SG: "🇸🇬|新加坡|Singapore|(^|[ _-])SG([ _-]|$)",
-  HK: "🇭🇰|香港|Hong Kong|(^|[ _-])HK([ _-]|$)",
-  TW: "🇹🇼|台湾|台灣|Taiwan|Taipei|(^|[ _-])TW([ _-]|$)",
-  KR: "🇰🇷|韩国|韓國|South Korea|Seoul|(^|[ _-])KR([ _-]|$)",
-  GB: "🇬🇧|英国|英國|United Kingdom|London|(?:^|[ _-])(?:UK|GB)(?:[ _-]|$)",
-  DE: "🇩🇪|德国|德國|Germany|Frankfurt|(?:^|[ _-])DE(?:[ _-]|$)",
-  FR: "🇫🇷|法国|法國|France|Paris|(?:^|[ _-])FR(?:[ _-]|$)",
-  NL: "🇳🇱|荷兰|荷蘭|Netherlands|Amsterdam|(?:^|[ _-])NL(?:[ _-]|$)",
-  IT: "🇮🇹|意大利|Italy|(?:^|[ _-])IT(?:[ _-]|$)",
-  ES: "🇪🇸|西班牙|Spain|(?:^|[ _-])ES(?:[ _-]|$)",
-  CH: "🇨🇭|瑞士|Switzerland|(?:^|[ _-])CH(?:[ _-]|$)",
-  CA: "🇨🇦|加拿大|Canada|Toronto|Vancouver|(?:^|[ _-])CA(?:[ _-]|$)",
-  AU: "🇦🇺|澳大利亚|澳大利亞|Australia|Sydney|Melbourne|(?:^|[ _-])AU(?:[ _-]|$)",
-  RU: "🇷🇺|俄罗斯|俄羅斯|Russia|Moscow|(?:^|[ _-])RU(?:[ _-]|$)",
-  IN: "🇮🇳|印度|India|Mumbai|(?:^|[ _-])IN(?:[ _-]|$)",
-  BR: "🇧🇷|巴西|Brazil|São Paulo|Sao Paulo|(?:^|[ _-])BR(?:[ _-]|$)",
-  VN: "🇻🇳|越南|Vietnam|(?:^|[ _-])VN(?:[ _-]|$)",
-  TH: "🇹🇭|泰国|泰國|Thailand|Bangkok|(?:^|[ _-])TH(?:[ _-]|$)",
-  MY: "🇲🇾|马来西亚|馬來西亞|Malaysia|Kuala Lumpur|(?:^|[ _-])MY(?:[ _-]|$)",
-  ID: "🇮🇩|印度尼西亚|印度尼西亞|Indonesia|Jakarta|(?:^|[ _-])ID(?:[ _-]|$)",
-  PH: "🇵🇭|菲律宾|菲律賓|Philippines|Manila|(?:^|[ _-])PH(?:[ _-]|$)",
+  US: "🇺🇸|美国|美國|United States|Los Angeles|Seattle|San Jose|New York|Dallas|Chicago|(^|[ _-])(US|USA)([ _\\d-]|$)",
+  JP: "🇯🇵|日本|Japan|Tokyo|Osaka|(^|[ _-])JP([ _\\d-]|$)",
+  SG: "🇸🇬|新加坡|Singapore|(^|[ _-])SG([ _\\d-]|$)",
+  HK: "🇭🇰|香港|Hong Kong|(^|[ _-])HK([ _\\d-]|$)",
+  TW: "🇹🇼|台湾|台灣|Taiwan|Taipei|(^|[ _-])TW([ _\\d-]|$)",
+  KR: "🇰🇷|韩国|韓國|South Korea|Seoul|(^|[ _-])KR([ _\\d-]|$)",
+  GB: "🇬🇧|英国|英國|United Kingdom|London|(?:^[ _-]?|\\D[ _-])(?:UK|GB)(?:[ _\\d-]|$)",
+  DE: "🇩🇪|德国|德國|Germany|Frankfurt|(?:^|[ _-])DE(?:[ _\\d-]|$)",
+  FR: "🇫🇷|法国|法國|France|Paris|(?:^|[ _-])FR(?:[ _\\d-]|$)",
+  NL: "🇳🇱|荷兰|荷蘭|Netherlands|Amsterdam|(?:^|[ _-])NL(?:[ _\\d-]|$)",
+  IT: "🇮🇹|意大利|Italy|(?:^|[ _-])IT(?:[ _\\d-]|$)",
+  ES: "🇪🇸|西班牙|Spain|(?:^|[ _-])ES(?:[ _\\d-]|$)",
+  CH: "🇨🇭|瑞士|Switzerland|(?:^|[ _-])CH(?:[ _\\d-]|$)",
+  CA: "🇨🇦|加拿大|Canada|Toronto|Vancouver|(?:^|[ _-])CA(?:[ _\\d-]|$)",
+  AU: "🇦🇺|澳大利亚|澳大利亞|Australia|Sydney|Melbourne|(?:^|[ _-])AU(?:[ _\\d-]|$)",
+  RU: "🇷🇺|俄罗斯|俄羅斯|Russia|Moscow|(?:^|[ _-])RU(?:[ _\\d-]|$)",
+  IN: "🇮🇳|印度|India|Mumbai|(?:^|[ _-])IN(?:[ _\\d-]|$)",
+  BR: "🇧🇷|巴西|Brazil|São Paulo|Sao Paulo|(?:^|[ _-])BR(?:[ _\\d-]|$)",
+  VN: "🇻🇳|越南|Vietnam|(?:^|[ _-])VN(?:[ _\\d-]|$)",
+  TH: "🇹🇭|泰国|泰國|Thailand|Bangkok|(?:^|[ _-])TH(?:[ _\\d-]|$)",
+  MY: "🇲🇾|马来西亚|馬來西亞|Malaysia|Kuala Lumpur|(?:^|[ _-])MY(?:[ _\\d-]|$)",
+  ID: "🇮🇩|印度尼西亚|印度尼西亞|Indonesia|Jakarta|(?:^|[ _-])ID(?:[ _\\d-]|$)",
+  PH: "🇵🇭|菲律宾|菲律賓|Philippines|Manila|(?:^|[ _-])PH(?:[ _\\d-]|$)",
 } as const;
 
 export const countryFlagRules = [
@@ -239,7 +240,7 @@ export const mihomoProxyGroups = [
   ),
   countryGroup(
     "EU",
-    "(?i)(🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇪🇺|英国|英國|United Kingdom|London|德国|德國|Germany|Frankfurt|法国|法國|France|Paris|荷兰|荷蘭|Netherlands|Amsterdam|意大利|Italy|西班牙|Spain|瑞士|Switzerland|(^|[ _-])(UK|GB|DE|FR|NL|IT|ES|CH|EU)([ _-]|$))",
+    "(?i)(🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇪🇺|英国|英國|United Kingdom|London|德国|德國|Germany|Frankfurt|法国|法國|France|Paris|荷兰|荷蘭|Netherlands|Amsterdam|意大利|Italy|西班牙|Spain|瑞士|Switzerland|(^[ _-]?|\\D[ _-])(UK|GB|DE|FR|NL|IT|ES|CH|EU)([ _\\d-]|$))",
   ),
   businessGroup("AI", "ai"),
   businessGroup("CLAUDE", "ai", "AI"),

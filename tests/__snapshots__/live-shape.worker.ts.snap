@@ -302,7 +302,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
     icon: https://rules.flacier.com/policy-icons/globe.svg
   - name: ♻️ 自动选择
@@ -312,7 +312,7 @@ proxy-groups:
     url: https://cp.cloudflare.com/generate_204
     interval: 300
     tolerance: 80
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🇺🇸 美国固定 IP
     type: select
@@ -325,50 +325,50 @@ proxy-groups:
     type: select
     include-all: true
     exclude-type: direct
-    filter: (?i)(🇺🇸|美国|美國|United States|Los Angeles|Seattle|San Jose|New York|Dallas|Chicago|(^|[ _-])(US|USA)([ _-]|$))|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)
+    filter: (?i)(🇺🇸|美国|美國|United States|Los Angeles|Seattle|San Jose|New York|Dallas|Chicago|(^|[ _-])(US|USA)([ _\\d-]|$))|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)
     empty-fallback: REJECT
   - name: 🇯🇵 日本
     type: select
     include-all: true
     exclude-type: direct
-    filter: (?i)(🇯🇵|日本|Japan|Tokyo|Osaka|(^|[ _-])JP([ _-]|$))
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    filter: (?i)(🇯🇵|日本|Japan|Tokyo|Osaka|(^|[ _-])JP([ _\\d-]|$))
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🇸🇬 新加坡
     type: select
     include-all: true
     exclude-type: direct
-    filter: (?i)(🇸🇬|新加坡|Singapore|(^|[ _-])SG([ _-]|$))
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    filter: (?i)(🇸🇬|新加坡|Singapore|(^|[ _-])SG([ _\\d-]|$))
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🇭🇰 香港
     type: select
     include-all: true
     exclude-type: direct
-    filter: (?i)(🇭🇰|香港|Hong Kong|(^|[ _-])HK([ _-]|$))
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    filter: (?i)(🇭🇰|香港|Hong Kong|(^|[ _-])HK([ _\\d-]|$))
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🇨🇳 台湾
     type: select
     include-all: true
     exclude-type: direct
-    filter: (?i)(🇹🇼|台湾|台灣|Taiwan|Taipei|(^|[ _-])TW([ _-]|$))
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    filter: (?i)(🇹🇼|台湾|台灣|Taiwan|Taipei|(^|[ _-])TW([ _\\d-]|$))
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🇰🇷 韩国
     type: select
     include-all: true
     exclude-type: direct
-    filter: (?i)(🇰🇷|韩国|韓國|South Korea|Seoul|(^|[ _-])KR([ _-]|$))
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    filter: (?i)(🇰🇷|韩国|韓國|South Korea|Seoul|(^|[ _-])KR([ _\\d-]|$))
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🇪🇺 欧洲
     type: select
     include-all: true
     exclude-type: direct
-    filter: (?i)(🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇪🇺|英国|英國|United Kingdom|London|德国|德國|Germany|Frankfurt|法国|法國|France|Paris|荷兰|荷蘭|Netherlands|Amsterdam|意大利|Italy|西班牙|Spain|瑞士|Switzerland|(^|[ _-])(UK|GB|DE|FR|NL|IT|ES|CH|EU)([ _-]|$))
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    filter: (?i)(🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇪🇺|英国|英國|United Kingdom|London|德国|德國|Germany|Frankfurt|法国|法國|France|Paris|荷兰|荷蘭|Netherlands|Amsterdam|意大利|Italy|西班牙|Spain|瑞士|Switzerland|(^[ _-]?|\\D[ _-])(UK|GB|DE|FR|NL|IT|ES|CH|EU)([ _\\d-]|$))
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🤖 AI
     type: select
@@ -386,7 +386,7 @@ proxy-groups:
       - 🇪🇺 欧洲
       - DIRECT
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🧠 Claude
     type: select
@@ -405,7 +405,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🍎 Apple
     type: select
@@ -423,7 +423,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: ☁️ iCloud
     type: select
@@ -441,7 +441,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🎧 Apple 媒体
     type: select
@@ -459,7 +459,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: ✨ Apple 智能
     type: select
@@ -477,7 +477,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 📥 Apple 下载
     type: select
@@ -495,7 +495,7 @@ proxy-groups:
       - 🇪🇺 欧洲
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: ⚙️ Apple 系统
     type: select
@@ -513,7 +513,7 @@ proxy-groups:
       - 🇪🇺 欧洲
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🎮 Steam
     type: select
@@ -531,7 +531,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 📥 Steam 下载
     type: select
@@ -549,7 +549,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🕹️ Steam 联机
     type: select
@@ -567,7 +567,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 💬 Discord
     type: select
@@ -585,7 +585,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🛠️ 开发服务
     type: select
@@ -603,7 +603,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🎬 流媒体
     type: select
@@ -621,7 +621,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 📺 哔哩哔哩
     type: select
@@ -639,7 +639,7 @@ proxy-groups:
       - 🇪🇺 欧洲
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 📺 巴哈姆特
     type: select
@@ -657,7 +657,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: ✈️ Telegram
     type: select
@@ -675,7 +675,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 💬 X
     type: select
@@ -693,7 +693,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🗨️ Reddit
     type: select
@@ -711,7 +711,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 📷 Instagram
     type: select
@@ -729,7 +729,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 👥 Facebook
     type: select
@@ -747,7 +747,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 💼 LinkedIn
     type: select
@@ -765,7 +765,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🎵 TikTok
     type: select
@@ -783,7 +783,7 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: 🐟 未匹配流量
     type: select
@@ -801,13 +801,13 @@ proxy-groups:
       - DIRECT
       - 🇺🇸 美国固定 IP
     include-all: true
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
   - name: DNS-PROXY
     type: select
     include-all: true
     exclude-type: direct|reject
-    exclude-filter: (?i)(剩余|流量|到期|官网|客服|订阅)
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)
     empty-fallback: REJECT
     default-selected: "[DigitalOcean] 美国 San Francisco · 192.0.2.50"
     proxies:

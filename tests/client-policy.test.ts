@@ -20,3 +20,19 @@ describe("policy groups for clients other than Mihomo", () => {
     expect(clientGroups([...nodes, "剩余流量：1 TB"]).find(({ name }) => name === "AUTO")?.nodes).toEqual(nodes);
   });
 });
+
+describe("telling regions and airport notices apart by name", () => {
+  const members = (region: string, names: string[]) => clientGroups(names).find(({ name }) => name === region)?.nodes;
+
+  it("reads a region code with the node's number attached", () => {
+    expect(members("🇭🇰 香港", ["HK01", "US 01"])).toEqual(["HK01"]);
+  });
+
+  it("does not take a data quota for the United Kingdom", () => {
+    expect(members("🇪🇺 欧洲", ["Plan 100 GB", "GB 01"])).toEqual(["GB 01"]);
+  });
+
+  it.each(["过期时间：2027-01-01", "Expire: 2027-01-01", "Traffic: 10 GB / 100 GB"])("keeps %s out of automatic selection", (notice) => {
+    expect(members("AUTO", [notice, "US 01"])).toEqual(["US 01"]);
+  });
+});

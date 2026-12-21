@@ -1,6 +1,6 @@
 import { isIP } from "node:net";
 
-import { mihomoRuleProviders, mihomoRules } from "../config/mihomo-policy";
+import { metadataFilter, mihomoRuleProviders, mihomoRules } from "../config/mihomo-policy";
 import { ApiError } from "./api-error";
 import {
   clientGroups, directRuleSets, directSuffixes, dohRules, domesticDoh, inlineRanges, localHosts, macProcessRules, macStunRules,
@@ -43,7 +43,7 @@ function surgeGroupLine(group: ClientGroup, client: "Surge" | "Surfboard"): stri
   const members = [...group.choices];
   const parameters: string[] = [];
   if (group.includeAll) {
-    const filter = group.filter ?? "(?i)^(?!.*(剩余|流量|到期|官网|客服|订阅)).*$";
+    const filter = group.filter ?? `(?i)^(?!.*${metadataFilter.replace("(?i)", "")}).*$`;
     parameters.push("include-all-proxies=true");
     parameters.push(`policy-regex-filter=${group.filter && client === "Surfboard" ? fullMatch(filter) : filter}`);
   } else {
