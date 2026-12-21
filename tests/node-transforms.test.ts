@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyNodeTransforms,
   defaultNodeSettings,
+  withReachableDialers,
 } from "../src/worker/node-transforms";
 
 describe("applyNodeTransforms", () => {
@@ -171,5 +172,25 @@ describe("applyNodeTransforms", () => {
       { name: "VLESS", type: "vless", "packet-encoding": "xudp" },
       { name: "SS", type: "ss" },
     ]);
+  });
+});
+
+describe("withReachableDialers", () => {
+  // The first node starts the longest walk, deeper than the call stack.
+  const chain = (length: number, last: string) => Array.from({ length }, (_, index) => (
+    { name: `node ${index}`, "dialer-proxy": index === length - 1 ? last : `node ${index + 1}` }
+  ));
+
+  it("keeps a very long chain that ends at a policy", () => {
+    expect(withReachableDialers(chain(20_000, "DIRECT"), ["DIRECT"])).toHaveLength(20_000);
+  });
+
+  it("leaves out a very long chain that ends where it began", () => {
+    expect(withReachableDialers(chain(20_000, "node 0"), ["DIRECT"])).toEqual([]);
+  });
+
+  it("leaves out every node that leads into a loop", () => {
+    const nodes = [{ name: "outside", "dialer-proxy": "a" }, { name: "a", "dialer-proxy": "b" }, { name: "b", "dialer-proxy": "a" }, { name: "alone" }];
+    expect(withReachableDialers(nodes, [])).toEqual([{ name: "alone" }]);
   });
 });

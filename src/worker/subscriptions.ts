@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { isSyncOverdue, maximumSyncRequestBytes, readSubscriptionSnapshot, type ManagedSubscriptionSnapshot } from "./subscription-snapshot";
 import { withSubscriptionRecovery } from "./subscription-recovery";
 import { parseDnsSettings, type DnsSettings } from "../config/dns-settings";
+import { displayMihomoGroup, mihomoProxyGroups } from "../config/mihomo-policy";
 import { ruleTemplates } from "../config/rule-templates";
 import { applyRuleTemplate, expandProfileRules } from "./rule-template";
 import { readSubconverterRequest } from "./subconverter-request";
@@ -11,6 +12,7 @@ import {
   applyNodeTransforms,
   defaultNodeSettings,
   parseNodeSettings,
+  withReachableDialers,
   type NodeSettings,
   type SubscriptionNode,
 } from "./node-transforms";
@@ -393,7 +395,11 @@ async function generateTarget(
       .filter((source) => source.type === "node")
       .map((source) => source.value),
   });
-  const nodes = applyNodeTransforms(normalized.nodes, config.nodeSettings);
+  const template = ruleTemplates.find(template => template.id === config.rulePreset);
+  const templateUrl = template?.url || (config.rulePreset === "custom" ? config.ruleTemplateUrl : "");
+  const ruleTemplate = templateUrl && isMihomoConfigTarget(target) ? (await readRemoteSource(templateUrl, "Flacier-Rules/1.0")).content : undefined;
+  const transformed = applyNodeTransforms(normalized.nodes, config.nodeSettings);
+  const nodes = withReachableDialers(transformed, policyNames(config.rulePreset, ruleTemplate));
   // 自建节点 = 用户手动贴进来的那些（node 来源），按 server 认，不看名字里有没有供应商。
   // 固定 IP 出口和 VPS 用量都以这个集合为准；没有 node 来源的订阅不会出现固定 IP 组。
   const selfHosted = await selfHostedNodeNames(env, config, nodes);
@@ -401,7 +407,7 @@ async function generateTarget(
   const nodeStats: NodeStats = {
     read: normalized.inputNodeCount + normalized.rejectedNodeCount,
     output: outputNodeCount,
-    skipped: normalized.rejectedNodeCount + nodes.length - outputNodeCount,
+    skipped: normalized.rejectedNodeCount + transformed.length - outputNodeCount,
     ...(normalized.inputNodeCount > normalized.nodes.length ? { deduplicated: normalized.inputNodeCount - normalized.nodes.length } : {}),
   };
   if (nodes.length === 0) {
@@ -419,13 +425,10 @@ async function generateTarget(
     true,
     selfHosted,
   );
-  const template = ruleTemplates.find(template => template.id === config.rulePreset);
-  const templateUrl = template?.url || (config.rulePreset === "custom" ? config.ruleTemplateUrl : "");
   if (config.rulePreset === "custom" && !templateUrl) throw new ApiError(400, "invalid_rule_template", "Remote template URL is required");
   if (templateUrl) {
-    if (!isMihomoConfigTarget(target)) throw new ApiError(422, "unsupported_rule_template", "Remote rule templates require a Mihomo complete configuration");
-    const remote = await readRemoteSource(templateUrl, "Flacier-Rules/1.0");
-    output = applyRuleTemplate(output, remote.content);
+    if (ruleTemplate === undefined) throw new ApiError(422, "unsupported_rule_template", "Remote rule templates require a Mihomo complete configuration");
+    output = applyRuleTemplate(output, ruleTemplate);
   }
   if (encoder.encode(output).byteLength > maximumOutputBytes) {
     throw new ApiError(413, "output_too_large", `${target} output exceeds the 1.8 MB limit`);
@@ -436,6 +439,13 @@ async function generateTarget(
     usage: await withVpsUsage(generatedUsage(remoteSources, normalized.remoteMetadata), env, nodes, selfHosted),
     ...(normalized.profileName ? { inheritedName: normalized.profileName } : {}),
   };
+}
+
+// Policies a node may dial through: Mihomo's own and the groups the finished profile has.
+function policyNames(rulePreset: MihomoRulePreset, ruleTemplate?: string): string[] {
+  const groups = rulePreset === "flacier" ? mihomoProxyGroups.map(group => displayMihomoGroup(group).name)
+    : [...(ruleTemplate ?? "").matchAll(/^[ \t]*custom_proxy_group[ \t]*=([^`\n]+)`/gmu)].map(match => match[1].trim());
+  return ["DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE", "GLOBAL", ...groups];
 }
 
 // 只拿 node 来源解析一遍（不联网），得到自建机器的 server 集合，再回到改过名的节点里挑出它们。

@@ -9,25 +9,37 @@ import type { ProxyNode } from "./types";
 import { combineSubscriptionUsage, type RemoteSubscriptionMetadata, type SubscriptionUsage } from "./usage";
 
 // Adapted from realchendahuang/sub-store-cloudflare under AGPL-3.0.
-function prepareNodes(nodes: ProxyNode[]): SubscriptionNode[] {
-  const fingerprints = new Set<string>();
+function prepareNodes(sources: Array<{ nodes: ProxyNode[]; prefix: string }>): SubscriptionNode[] {
+  const fingerprints = new Map<string, string>();
   const names = new Set(["DIRECT", "REJECT", ...Object.keys(countryGroupNames), ...mihomoProxyGroups.map((group) => group.name)]);
-  return nodes.flatMap((candidate) => {
-    const node = Object.fromEntries(Object.entries(candidate).filter(([key]) => key !== "id" && !key.startsWith("_"))) as ProxyNode;
+  const renamed = sources.map(() => new Map<string, string>());
+  const prepared = sources.flatMap(({ nodes, prefix }, source) => nodes.flatMap((candidate) => {
+    const node = Object.fromEntries(Object.entries(candidate).filter(([key]) => key !== "id" && !key.startsWith("_"))) as SubscriptionNode;
     // Airports copy a real node to show the remaining quota, so a notice only repeats another notice of the same name.
     const compared = metadataNamePattern.test(node.name) ? node : { ...node, name: undefined };
     const fingerprint = JSON.stringify(Object.fromEntries(Object.entries(compared).sort(([left], [right]) => left.localeCompare(right))));
-    if (fingerprints.has(fingerprint)) return [];
-    fingerprints.add(fingerprint);
-    const baseName = node.name.trim();
-    let name = baseName;
-    let suffix = 2;
-    while (names.has(name)) {
-      name = `${baseName} · ${suffix}`;
-      suffix += 1;
+    const baseName = `${prefix}${node.name}`.trim();
+    let name = fingerprints.get(fingerprint);
+    const repeated = name !== undefined;
+    if (name === undefined) {
+      name = baseName;
+      let suffix = 2;
+      while (names.has(name)) {
+        name = `${baseName} · ${suffix}`;
+        suffix += 1;
+      }
+      names.add(name);
+      fingerprints.set(fingerprint, name);
     }
-    names.add(name);
-    return [{ ...node, name }];
+    if (!renamed[source].has(node.name)) renamed[source].set(node.name, name);
+    return repeated ? [] : [{ source, node: { ...node, name } }];
+  }));
+  // A node may dial through one of its own source first, then through one of another source.
+  return prepared.map(({ source, node }: { source: number; node: SubscriptionNode }) => {
+    const dialer = node["dialer-proxy"];
+    if (typeof dialer !== "string") return node;
+    const target = renamed[source].get(dialer) ?? renamed.find((entries) => entries.has(dialer))?.get(dialer);
+    return target ? { ...node, "dialer-proxy": target } : node;
   });
 }
 
@@ -69,15 +81,16 @@ export async function normalizeSourceBundle(
   }
   const remote = input.resolvedSources ?? await loadRemoteSubscriptionSources(env, input.subscriptionUrls, input.sourceUserAgent || "clash.meta", input.resourceLimits?.sourceBytes);
   if (remote.length !== input.subscriptionUrls.length) throw new ApiError(400, "invalid_source_snapshot", "Source snapshot does not match the configuration");
-  const sources = [
-    ...remote.map((source) => source.content),
-    ...input.nodes,
-  ].map(parseSource);
-  const parsed = sources.flatMap(({ nodes }, index) => {
+  const parsed = [
+    ...remote.map((source) => parseSource(source.content)),
+    ...input.nodes.map(parseSource),
+  ];
+  const sources = parsed.map(({ nodes }, index) => {
     const sourceName = remote.length > 1 ? remote[index]?.metadata.profileName : undefined;
-    return sourceName ? nodes.map(node => ({ ...node, name: `[${sourceName}] ${node.name}` })) : nodes;
+    return { nodes, prefix: sourceName ? `[${sourceName}] ` : "" };
   });
-  if (input.resourceLimits && parsed.length > input.resourceLimits.nodes) {
+  const nodeCount = parsed.reduce((sum, { nodes }) => sum + nodes.length, 0);
+  if (input.resourceLimits && nodeCount > input.resourceLimits.nodes) {
     throw new ApiError(413, "rola_too_many_nodes", `Rola supports at most ${input.resourceLimits.nodes} nodes`);
   }
   if (parsed.length === 0) {
@@ -96,9 +109,9 @@ export async function normalizeSourceBundle(
     } catch { /* URI subscriptions have no configuration to inherit. */ }
   }
   return {
-    inputNodeCount: parsed.length,
-    rejectedNodeCount: sources.reduce((sum, { rejected }) => sum + rejected, 0),
-    nodes: prepareNodes(parsed),
+    inputNodeCount: nodeCount,
+    rejectedNodeCount: parsed.reduce((sum, { rejected }) => sum + rejected, 0),
+    nodes: prepareNodes(sources),
     remoteMetadata: remote.map((source) => source.metadata),
     ...(upstreamConfig ? { upstreamConfig } : {}),
     ...(remote.length === 1 && remote[0].metadata.profileName

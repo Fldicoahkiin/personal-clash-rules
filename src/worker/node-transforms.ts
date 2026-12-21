@@ -179,6 +179,7 @@ export function applyNodeTransforms(
     ...mihomoProxyGroups.map((group) => group.name),
   ]);
 
+  const finalNames = new Map<string, string>();
   const transformed = nodes.flatMap((node) => {
     if (include && !include.test(node.name)) {
       return [];
@@ -201,6 +202,7 @@ export function applyNodeTransforms(
       suffix += 1;
     }
     names.add(name);
+    finalNames.set(node.name, name);
     return [{
       ...node,
       ...(settings.xudp && (node.type === "vmess" || node.type === "vless")
@@ -211,6 +213,9 @@ export function applyNodeTransforms(
       ...(settings.tfo ? { tfo: true } : {}),
       name,
     }];
+  }).map((node: SubscriptionNode) => {
+    const dialer = finalNames.get(String(node["dialer-proxy"]));
+    return dialer ? { ...node, "dialer-proxy": dialer } : node;
   });
 
   if (settings.sortMode === "source") {
@@ -220,4 +225,24 @@ export function applyNodeTransforms(
   return transformed.sort((left, right) => (
     nameCollator.compare(left.name, right.name) * direction
   ));
+}
+
+/** Leaves out nodes whose dialer-proxy names nothing in the output or leads back to itself; Mihomo refuses a profile with one. */
+export function withReachableDialers(nodes: SubscriptionNode[], groups: readonly string[]): SubscriptionNode[] {
+  const byName = new Map(nodes.map((node) => [node.name, node]));
+  const reachable = new Map(groups.map((name) => [name, true]));
+  for (const start of nodes) {
+    const path: string[] = [];
+    let name = start.name;
+    while (!reachable.has(name)) {
+      path.push(name);
+      const node = byName.get(name);
+      const dialer = node?.["dialer-proxy"];
+      // Stays false while the walk goes on, so a chain that comes back here ends as unreachable.
+      reachable.set(name, node !== undefined && !dialer);
+      if (dialer) name = String(dialer);
+    }
+    for (const passed of path) reachable.set(passed, reachable.get(name) === true);
+  }
+  return nodes.filter((node) => reachable.get(node.name));
 }

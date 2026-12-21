@@ -25,6 +25,42 @@ describe("airport notices", () => {
   });
 });
 
+describe("dialer-proxy", () => {
+  it("follows the name its target gets in the output", async () => {
+    const { nodes } = await convertNodes(yaml(node("香港 01"), node("美国落地", { server: "exit.example", "dialer-proxy": "香港 01" })));
+    expect(nodes[1]).toMatchObject({ name: "🇺🇸 美国落地", "dialer-proxy": "🇭🇰 香港 01" });
+  });
+
+  it("stays within its own airport when two airports use the same names", async () => {
+    const converter = createConverter();
+    const addresses = ["https://one.example/sub", "https://two.example/sub"];
+    for (const [index, address] of addresses.entries()) {
+      converter.answer(yaml(node("relay", { server: `relay${index}.example` }), node("exit", { server: `exit${index}.example`, "dialer-proxy": "relay" })),
+        { headers: { "Content-Disposition": `attachment; filename=Air${index}` } }, address);
+    }
+    const created = await converter.create("json", { sources: addresses.map(value => ({ type: "subscription", value })) });
+    const { url } = await created.json() as { url: string };
+    const { proxies } = await (await converter.send(new URL(url).pathname)).json() as { proxies: Array<Record<string, unknown>> };
+    expect(proxies.filter(({ name }) => String(name).endsWith("exit")).map(proxy => proxy["dialer-proxy"])).toEqual(["[Air0] relay", "[Air1] relay"]);
+  });
+
+  it("may name a policy group of the finished profile", async () => {
+    const { nodes } = await convertNodes(yaml(node("landing", { "dialer-proxy": "🇭🇰 香港" })));
+    expect(nodes[0]["dialer-proxy"]).toBe("🇭🇰 香港");
+  });
+
+  it("leaves out and counts nodes that dial through something the output lacks", async () => {
+    const { nodes, nodeStats } = await convertNodes(yaml(node("one"), node("two", { server: "exit.example", "dialer-proxy": "🚀 节点选择" })));
+    expect(nodes.map(({ name }) => name)).toEqual(["one"]);
+    expect(nodeStats).toEqual({ read: 2, output: 1, skipped: 1 });
+  });
+
+  it("leaves out nodes that dial through each other", async () => {
+    const { nodes } = await convertNodes(yaml(node("one"), node("a", { server: "a.example", "dialer-proxy": "b" }), node("b", { server: "b.example", "dialer-proxy": "a" })));
+    expect(nodes.map(({ name }) => name)).toEqual(["one"]);
+  });
+});
+
 describe("text encoding", () => {
   it("reads Chinese names in vmess links", async () => {
     expect((await convertNodes(vmess({ ps: "香港 01", net: "tcp" }))).nodes[0].name).toBe("🇭🇰 香港 01");
