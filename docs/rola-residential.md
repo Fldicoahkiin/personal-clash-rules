@@ -155,7 +155,7 @@ pnpm rola usage --proxy http://127.0.0.1:实际混合端口
 - 只有上报月份等于当前 UTC 月份、配置里也有对应节点时才出现。数字随客户端刷新订阅更新，不是实时的。
 - Shadowrocket 的配套配置没有分组，手机上不显示。
 
-请求带 `Authorization: Bearer 口令`。Worker 只保存口令的 SHA-256（`wrangler.jsonc` 里的 `VPS_USAGE_TOKEN_SHA256`），口令原文只在 VPS 的 `/etc/vps-usage-push.env`（权限 600）。请求体为 `{"server":"159.65.98.103","month":"2026-11","txBytes":…,"quotaBytes":…}`。
+请求带 `Authorization: Bearer 口令`。Worker 只保存口令的 SHA-256（`wrangler.jsonc` 里的 `VPS_USAGE_TOKEN_SHA256`），口令原文只在 VPS 的 `/etc/vps-usage-push.env`（权限 600）。请求体为 `{"server":"192.0.2.10","month":"2026-11","txBytes":…,"quotaBytes":…}`。
 
 VPS 端使用 `scripts/vps-usage/` 里的脚本和 systemd 定时器，由 vnstat 计数。服务器时区为 UTC，月份与 DigitalOcean 的账期一致。vnstat 从安装时开始计数，安装当月会少算安装前的流量。
 
