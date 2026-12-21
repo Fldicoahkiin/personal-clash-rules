@@ -6,7 +6,7 @@
 # Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/cn.list
 # Source SHA-256: 64d115b13c843307c2fc29378972cc1be7950ce5cde85e46d7cd4c6be75abacd
 # Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/geolocation-cn.list
-# Source SHA-256: 99ffe4a4e8241481daf2158987fd4cac24bb0dfe7d8a2c506775b67069c40148
+# Source SHA-256: 52c0b00323cb088fef92696ea08906e3770e2346837229ef7add7820f866c795
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/xiaohongshu
 # Source SHA-256: c02829a3660e6ddcc24e53a86b33735accf42613d493757564b59d217a06065d
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/askdiandian
@@ -20,13 +20,13 @@
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/alibaba
 # Source SHA-256: aa9b99855ef5a7fc92d51d4429575656a2f84362a0fa8a2ad771f533539bccc9
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/aliyun
-# Source SHA-256: 3c58c9392303ee2a7191065088b0708a03deba40e139f02c4d18cf12c6302d54
+# Source SHA-256: edcafcc6d9cd8d50a9c89e731d33dcce4e4c09b45fa15877124478d46e194d5b
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/jd
 # Source SHA-256: 03a48dfe95eb53ea210f3edf629b2f0f711c535177cc92f7fb4521b97e84aee3
 # Omitted 3 DOMAIN-REGEX rules for the shared mobile/domain format:
-# DOMAIN-REGEX,^.+-mihayo\.akamaized\.net$
 # DOMAIN-REGEX,.+\.awsdns-cn-[0-9][0-9]\.(biz|com|net|top)$
 # DOMAIN-REGEX,.+\.awsdns-cn-[0-9][a-e0-9]\.cn$
+# DOMAIN-REGEX,^.+-mihayo\.akamaized\.net$
 DOMAIN-SUFFIX,alibaba
 DOMAIN-SUFFIX,yun
 DOMAIN-SUFFIX,xn--zfr164b
@@ -110203,6 +110203,7 @@ DOMAIN-SUFFIX,gs2.ww.prod.dl.playstation.net
 DOMAIN,api.blipsandchitz.me
 DOMAIN,end-api.shallow.ink
 DOMAIN,end.shallow.ink
+DOMAIN-SUFFIX,nia-teams.com
 DOMAIN-SUFFIX,tingyun.com
 DOMAIN-SUFFIX,echooai.com
 DOMAIN-SUFFIX,fazhipro.com
@@ -110215,8 +110216,6 @@ DOMAIN-SUFFIX,yoyoticket.com
 DOMAIN-SUFFIX,hzmetro.net
 DOMAIN-SUFFIX,xn--ces58mzziik1c.com
 DOMAIN-SUFFIX,xmgdjt.net
-DOMAIN-SUFFIX,qpmcn.com
-DOMAIN-SUFFIX,zhaoliangjipc.com
 DOMAIN-SUFFIX,shenzhenmc.com
 DOMAIN-SUFFIX,gdpass.com
 DOMAIN-SUFFIX,53kf.com
@@ -110224,6 +110223,7 @@ DOMAIN-SUFFIX,7moor-fs1.com
 DOMAIN-SUFFIX,95ykf.com
 DOMAIN-SUFFIX,dui88.com
 DOMAIN-SUFFIX,easyliao.com
+DOMAIN-SUFFIX,flashduty.com
 DOMAIN-SUFFIX,lebo.top
 DOMAIN-SUFFIX,luyong.com
 DOMAIN-SUFFIX,meiqia.com
@@ -110306,74 +110306,17 @@ DOMAIN-SUFFIX,zhanzhang.net
 DOMAIN-SUFFIX,zhiziyun.com
 DOMAIN-SUFFIX,zzzcaculator.top
 DOMAIN-SUFFIX,bdcat.top
-DOMAIN-SUFFIX,tendcloud.com
-DOMAIN-SUFFIX,talkingdata.com
-DOMAIN-SUFFIX,talkinggame.com
-DOMAIN-SUFFIX,cpatrk.net
-DOMAIN-SUFFIX,jutongbao.top
-DOMAIN-SUFFIX,51zmt.top
-DOMAIN-SUFFIX,baozoumanhua.com
-DOMAIN-SUFFIX,bsbsb.top
-DOMAIN-SUFFIX,chinahpsy.com
-DOMAIN-SUFFIX,goka.top
-DOMAIN-SUFFIX,qwapp.top
-DOMAIN-SUFFIX,kuaikanmanhua.com
-DOMAIN-SUFFIX,kskwai.com
-DOMAIN-SUFFIX,kuaishouzt.com
-DOMAIN-SUFFIX,koowo.com
-DOMAIN-SUFFIX,ku6.com
-DOMAIN-SUFFIX,chat.top
-DOMAIN-SUFFIX,tgpro.top
-DOMAIN-SUFFIX,vrzwk.top
-DOMAIN-SUFFIX,gmanhua.com
-DOMAIN-SUFFIX,manhuaren.com
-DOMAIN-SUFFIX,gio.ren
-DOMAIN-SUFFIX,giocdn.com
-DOMAIN-SUFFIX,growingio.com
-DOMAIN-SUFFIX,meizgd.com
-DOMAIN-SUFFIX,openinstall.io
-DOMAIN-SUFFIX,bayescom.com
-DOMAIN-SUFFIX,appjiagu.com
-DOMAIN-SUFFIX,qifu.com
-DOMAIN-SUFFIX,qifu.tech
-DOMAIN-SUFFIX,coocaatv.com
-DOMAIN-SUFFIX,jtexpress.top
-DOMAIN-SUFFIX,yto.top
-DOMAIN-SUFFIX,tclai.top
-DOMAIN-SUFFIX,coolab.top
-DOMAIN-SUFFIX,zymls.com
-DOMAIN-SUFFIX,busyming.com
-DOMAIN-SUFFIX,fengkongcloud.com
-DOMAIN-SUFFIX,vcbeat.top
-DOMAIN-SUFFIX,upsort.com
-DOMAIN-SUFFIX,xycdn.com
-DOMAIN-SUFFIX,baidustatic.com
-DOMAIN-SUFFIX,duapp.com
-DOMAIN-SUFFIX,duapps.com
-DOMAIN-SUFFIX,hao222.com
-DOMAIN-SUFFIX,quyaoya.com
-DOMAIN-SUFFIX,lenovofuturecenter.com
-DOMAIN-SUFFIX,tidesight.com
-DOMAIN-SUFFIX,tapnow.top
-DOMAIN-SUFFIX,diandianlife.top
-DOMAIN-SUFFIX,chatterflycdn.com
-DOMAIN-SUFFIX,nia-teams.com
-DOMAIN-SUFFIX,senseavatar.com
-DOMAIN-SUFFIX,favonis.cloud
-DOMAIN-SUFFIX,favonis.com
-DOMAIN-SUFFIX,favonis.space
-DOMAIN-SUFFIX,ai-indeed.com
-DOMAIN-SUFFIX,doubaoapps.com
-DOMAIN-SUFFIX,yundouxueyuan.com
-DOMAIN-SUFFIX,5566ua.com
-DOMAIN-SUFFIX,easytomessage.com
-DOMAIN-SUFFIX,jmlk.co
-DOMAIN-SUFFIX,jpush.io
-DOMAIN-SUFFIX,jpushoa.com
-DOMAIN-SUFFIX,pushcfg.com
-DOMAIN-SUFFIX,bseinfo.net
+DOMAIN-SUFFIX,juejin.im
+DOMAIN-SUFFIX,goodq.top
+DOMAIN-SUFFIX,admin5.com
+DOMAIN-SUFFIX,hnol.net
 DOMAIN-SUFFIX,shuwen.com
-DOMAIN-SUFFIX,share123.top
+DOMAIN-SUFFIX,tidesight.com
+DOMAIN-SUFFIX,upsort.com
+DOMAIN-SUFFIX,vcbeat.top
+DOMAIN-SUFFIX,coolab.top
+DOMAIN-SUFFIX,lgstatic.com
+DOMAIN-SUFFIX,szbdyd.com
 DOMAIN-SUFFIX,aloys233.top
 DOMAIN-SUFFIX,lg3000.top
 DOMAIN-SUFFIX,misaka-net.top
@@ -110381,13 +110324,58 @@ DOMAIN-SUFFIX,pljzy.top
 DOMAIN-SUFFIX,tianhw.top
 DOMAIN-SUFFIX,topwd.top
 DOMAIN-SUFFIX,zway.top
-DOMAIN-SUFFIX,mob.com
-DOMAIN-SUFFIX,dutils.com
-DOMAIN-SUFFIX,staticfile.net
-DOMAIN-SUFFIX,staticfile.org
-DOMAIN-SUFFIX,bootcdn.net
-DOMAIN-SUFFIX,bootcss.com
+DOMAIN-SUFFIX,coocaatv.com
+DOMAIN-SUFFIX,openinstall.io
+DOMAIN-SUFFIX,baidustatic.com
+DOMAIN-SUFFIX,duapp.com
+DOMAIN-SUFFIX,duapps.com
+DOMAIN-SUFFIX,hao222.com
+DOMAIN-SUFFIX,quyaoya.com
+DOMAIN-SUFFIX,vidda.tv
+DOMAIN-SUFFIX,gio.ren
+DOMAIN-SUFFIX,giocdn.com
+DOMAIN-SUFFIX,growingio.com
+DOMAIN-SUFFIX,tapnow.top
+DOMAIN-SUFFIX,appmiaoda.com
+DOMAIN-SUFFIX,chatterflycdn.com
+DOMAIN-SUFFIX,bayescom.com
+DOMAIN-SUFFIX,tabbit.com
+DOMAIN-SUFFIX,senseavatar.com
+DOMAIN-SUFFIX,favonis.cloud
+DOMAIN-SUFFIX,favonis.com
+DOMAIN-SUFFIX,favonis.space
+DOMAIN-SUFFIX,ai-indeed.com
+DOMAIN-SUFFIX,diandianlife.top
+DOMAIN-SUFFIX,doubaoapps.com
+DOMAIN-SUFFIX,qpmcn.com
+DOMAIN-SUFFIX,zhaoliangjipc.com
+DOMAIN-SUFFIX,yundouxueyuan.com
+DOMAIN-SUFFIX,51zmt.top
+DOMAIN-SUFFIX,baozoumanhua.com
+DOMAIN-SUFFIX,bsbsb.top
+DOMAIN-SUFFIX,chinahpsy.com
+DOMAIN-SUFFIX,goka.top
+DOMAIN-SUFFIX,qwapp.top
+DOMAIN-SUFFIX,kskwai.com
+DOMAIN-SUFFIX,kuaishouzt.com
+DOMAIN-SUFFIX,ku6.com
+DOMAIN-SUFFIX,kuaikanmanhua.com
+DOMAIN-SUFFIX,gmanhua.com
+DOMAIN-SUFFIX,manhuaren.com
+DOMAIN-SUFFIX,koowo.com
+DOMAIN-SUFFIX,chat.top
+DOMAIN-SUFFIX,tgpro.top
+DOMAIN-SUFFIX,vrzwk.top
+DOMAIN-SUFFIX,yto.top
+DOMAIN-SUFFIX,jtexpress.top
 DOMAIN-SUFFIX,jsj.top
+DOMAIN-SUFFIX,appjiagu.com
+DOMAIN-SUFFIX,qifu.com
+DOMAIN-SUFFIX,qifu.tech
+DOMAIN-SUFFIX,share123.top
+DOMAIN-SUFFIX,meizgd.com
+DOMAIN-SUFFIX,zymls.com
+DOMAIN-SUFFIX,busyming.com
 DOMAIN-SUFFIX,gepush.com
 DOMAIN-SUFFIX,getui.com
 DOMAIN-SUFFIX,getui.net
@@ -110396,19 +110384,34 @@ DOMAIN-SUFFIX,igetui.com
 DOMAIN-SUFFIX,igexin.com
 DOMAIN-SUFFIX,stzy.com
 DOMAIN-SUFFIX,saduck.top
-DOMAIN-SUFFIX,hnol.net
-DOMAIN-SUFFIX,lgstatic.com
-DOMAIN-SUFFIX,szbdyd.com
-DOMAIN-SUFFIX,vidda.tv
-DOMAIN-SUFFIX,juejin.im
+DOMAIN-SUFFIX,5566ua.com
+DOMAIN-SUFFIX,easytomessage.com
+DOMAIN-SUFFIX,jmlk.co
+DOMAIN-SUFFIX,jpush.io
+DOMAIN-SUFFIX,jpushoa.com
+DOMAIN-SUFFIX,pushcfg.com
+DOMAIN-SUFFIX,tendcloud.com
+DOMAIN-SUFFIX,talkingdata.com
+DOMAIN-SUFFIX,talkinggame.com
+DOMAIN-SUFFIX,cpatrk.net
+DOMAIN-SUFFIX,tclai.top
 DOMAIN-SUFFIX,yccdn.com
-DOMAIN-SUFFIX,goodq.top
-DOMAIN-SUFFIX,admin5.com
-DOMAIN-SUFFIX,shuqistat.com
+DOMAIN-SUFFIX,jutongbao.top
+DOMAIN-SUFFIX,bseinfo.net
+DOMAIN-SUFFIX,staticfile.org
+DOMAIN-SUFFIX,staticfile.net
+DOMAIN-SUFFIX,bootcss.com
+DOMAIN-SUFFIX,bootcdn.net
+DOMAIN-SUFFIX,mob.com
+DOMAIN-SUFFIX,dutils.com
+DOMAIN-SUFFIX,fengkongcloud.com
+DOMAIN-SUFFIX,xycdn.com
+DOMAIN-SUFFIX,lenovofuturecenter.com
 DOMAIN,time.izatcloud.net
 DOMAIN,time.xtracloud.net
 DOMAIN,izattime.qcomgeo2.com
 DOMAIN,xtratime.qcomgeo2.com
+DOMAIN-SUFFIX,shuqistat.com
 DOMAIN-SUFFIX,meitustat.com
 DOMAIN-SUFFIX,xhsrcdn.com
 DOMAIN-SUFFIX,amap.net

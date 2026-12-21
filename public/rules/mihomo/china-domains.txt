@@ -6,7 +6,7 @@
 # Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/cn.list
 # Source SHA-256: 64d115b13c843307c2fc29378972cc1be7950ce5cde85e46d7cd4c6be75abacd
 # Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/geolocation-cn.list
-# Source SHA-256: 99ffe4a4e8241481daf2158987fd4cac24bb0dfe7d8a2c506775b67069c40148
+# Source SHA-256: 52c0b00323cb088fef92696ea08906e3770e2346837229ef7add7820f866c795
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/xiaohongshu
 # Source SHA-256: c02829a3660e6ddcc24e53a86b33735accf42613d493757564b59d217a06065d
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/askdiandian
@@ -20,13 +20,13 @@
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/alibaba
 # Source SHA-256: aa9b99855ef5a7fc92d51d4429575656a2f84362a0fa8a2ad771f533539bccc9
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/aliyun
-# Source SHA-256: 3c58c9392303ee2a7191065088b0708a03deba40e139f02c4d18cf12c6302d54
+# Source SHA-256: edcafcc6d9cd8d50a9c89e731d33dcce4e4c09b45fa15877124478d46e194d5b
 # Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/jd
 # Source SHA-256: 03a48dfe95eb53ea210f3edf629b2f0f711c535177cc92f7fb4521b97e84aee3
 # Omitted 3 DOMAIN-REGEX rules for the shared mobile/domain format:
-# DOMAIN-REGEX,^.+-mihayo\.akamaized\.net$
 # DOMAIN-REGEX,.+\.awsdns-cn-[0-9][0-9]\.(biz|com|net|top)$
 # DOMAIN-REGEX,.+\.awsdns-cn-[0-9][a-e0-9]\.cn$
+# DOMAIN-REGEX,^.+-mihayo\.akamaized\.net$
 +.alibaba
 +.yun
 +.xn--zfr164b
@@ -110203,6 +110203,7 @@
 api.blipsandchitz.me
 end-api.shallow.ink
 end.shallow.ink
++.nia-teams.com
 +.tingyun.com
 +.echooai.com
 +.fazhipro.com
@@ -110215,8 +110216,6 @@ end.shallow.ink
 +.hzmetro.net
 +.xn--ces58mzziik1c.com
 +.xmgdjt.net
-+.qpmcn.com
-+.zhaoliangjipc.com
 +.shenzhenmc.com
 +.gdpass.com
 +.53kf.com
@@ -110224,6 +110223,7 @@ end.shallow.ink
 +.95ykf.com
 +.dui88.com
 +.easyliao.com
++.flashduty.com
 +.lebo.top
 +.luyong.com
 +.meiqia.com
@@ -110306,74 +110306,17 @@ end.shallow.ink
 +.zhiziyun.com
 +.zzzcaculator.top
 +.bdcat.top
-+.tendcloud.com
-+.talkingdata.com
-+.talkinggame.com
-+.cpatrk.net
-+.jutongbao.top
-+.51zmt.top
-+.baozoumanhua.com
-+.bsbsb.top
-+.chinahpsy.com
-+.goka.top
-+.qwapp.top
-+.kuaikanmanhua.com
-+.kskwai.com
-+.kuaishouzt.com
-+.koowo.com
-+.ku6.com
-+.chat.top
-+.tgpro.top
-+.vrzwk.top
-+.gmanhua.com
-+.manhuaren.com
-+.gio.ren
-+.giocdn.com
-+.growingio.com
-+.meizgd.com
-+.openinstall.io
-+.bayescom.com
-+.appjiagu.com
-+.qifu.com
-+.qifu.tech
-+.coocaatv.com
-+.jtexpress.top
-+.yto.top
-+.tclai.top
-+.coolab.top
-+.zymls.com
-+.busyming.com
-+.fengkongcloud.com
-+.vcbeat.top
-+.upsort.com
-+.xycdn.com
-+.baidustatic.com
-+.duapp.com
-+.duapps.com
-+.hao222.com
-+.quyaoya.com
-+.lenovofuturecenter.com
-+.tidesight.com
-+.tapnow.top
-+.diandianlife.top
-+.chatterflycdn.com
-+.nia-teams.com
-+.senseavatar.com
-+.favonis.cloud
-+.favonis.com
-+.favonis.space
-+.ai-indeed.com
-+.doubaoapps.com
-+.yundouxueyuan.com
-+.5566ua.com
-+.easytomessage.com
-+.jmlk.co
-+.jpush.io
-+.jpushoa.com
-+.pushcfg.com
-+.bseinfo.net
++.juejin.im
++.goodq.top
++.admin5.com
++.hnol.net
 +.shuwen.com
-+.share123.top
++.tidesight.com
++.upsort.com
++.vcbeat.top
++.coolab.top
++.lgstatic.com
++.szbdyd.com
 +.aloys233.top
 +.lg3000.top
 +.misaka-net.top
@@ -110381,13 +110324,58 @@ end.shallow.ink
 +.tianhw.top
 +.topwd.top
 +.zway.top
-+.mob.com
-+.dutils.com
-+.staticfile.net
-+.staticfile.org
-+.bootcdn.net
-+.bootcss.com
++.coocaatv.com
++.openinstall.io
++.baidustatic.com
++.duapp.com
++.duapps.com
++.hao222.com
++.quyaoya.com
++.vidda.tv
++.gio.ren
++.giocdn.com
++.growingio.com
++.tapnow.top
++.appmiaoda.com
++.chatterflycdn.com
++.bayescom.com
++.tabbit.com
++.senseavatar.com
++.favonis.cloud
++.favonis.com
++.favonis.space
++.ai-indeed.com
++.diandianlife.top
++.doubaoapps.com
++.qpmcn.com
++.zhaoliangjipc.com
++.yundouxueyuan.com
++.51zmt.top
++.baozoumanhua.com
++.bsbsb.top
++.chinahpsy.com
++.goka.top
++.qwapp.top
++.kskwai.com
++.kuaishouzt.com
++.ku6.com
++.kuaikanmanhua.com
++.gmanhua.com
++.manhuaren.com
++.koowo.com
++.chat.top
++.tgpro.top
++.vrzwk.top
++.yto.top
++.jtexpress.top
 +.jsj.top
++.appjiagu.com
++.qifu.com
++.qifu.tech
++.share123.top
++.meizgd.com
++.zymls.com
++.busyming.com
 +.gepush.com
 +.getui.com
 +.getui.net
@@ -110396,19 +110384,34 @@ end.shallow.ink
 +.igexin.com
 +.stzy.com
 +.saduck.top
-+.hnol.net
-+.lgstatic.com
-+.szbdyd.com
-+.vidda.tv
-+.juejin.im
++.5566ua.com
++.easytomessage.com
++.jmlk.co
++.jpush.io
++.jpushoa.com
++.pushcfg.com
++.tendcloud.com
++.talkingdata.com
++.talkinggame.com
++.cpatrk.net
++.tclai.top
 +.yccdn.com
-+.goodq.top
-+.admin5.com
-+.shuqistat.com
++.jutongbao.top
++.bseinfo.net
++.staticfile.org
++.staticfile.net
++.bootcss.com
++.bootcdn.net
++.mob.com
++.dutils.com
++.fengkongcloud.com
++.xycdn.com
++.lenovofuturecenter.com
 time.izatcloud.net
 time.xtracloud.net
 izattime.qcomgeo2.com
 xtratime.qcomgeo2.com
++.shuqistat.com
 +.meitustat.com
 +.xhsrcdn.com
 +.amap.net

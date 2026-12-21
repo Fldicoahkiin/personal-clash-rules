@@ -4,9 +4,9 @@ domain_set:
   - licdn.cn.cdn20.com
   - muse.jhu.edu
   - rsshub.henry.wang
-  - scholar.google.cn
   - time.hko.hk
 domain_suffix_set:
+  - jhxl.org
   - 1drv.ms
   - 265.com
   - 91cy.app
@@ -61,6 +61,7 @@ domain_suffix_set:
   - cas.org
   - ch9.ms
   - yantaqu.com
+  - clarity.ms
   - clarivate.com
   - clashroyaleapp.com
   - cnpmjs.org
@@ -97,8 +98,8 @@ domain_suffix_set:
   - hpstore-china.com
   - hshsxkj.com
   - huati.cc
-  - xn--74q035i.xn--hxt814e
   - hummingbird.ms
+  - xn--74q035i.xn--hxt814e
   - xn--2vxsp6vi4j.com
   - icbcmoscow.ru
   - icevirtuallibrary.com
@@ -107,8 +108,8 @@ domain_suffix_set:
   - ilife.wang
   - images-amazon.com
   - infoq.com
-  - xiaomiflash.com
   - inshotapp.com
+  - xiaomiflash.com
   - iop.org
   - ipad.wang
   - iphone.wang
@@ -119,7 +120,6 @@ domain_suffix_set:
   - iwork.wang
   - jamanetwork.com
   - java.com
-  - jhxl.org
   - joox.com
   - jstor.org
   - jwt.ms
@@ -174,8 +174,8 @@ domain_suffix_set:
   - quantil.com
   - qwen.ai
   - qwenlm.ai
-  - webofknowledge.com
   - rarbg.to
+  - webofknowledge.com
   - rsc.org
   - rsg.ms
   - sagepub.com
