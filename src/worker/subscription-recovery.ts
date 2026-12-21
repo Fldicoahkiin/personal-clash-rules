@@ -3,6 +3,9 @@ import { hashText } from "./secrets";
 import type { SubscriptionEnv } from "./types";
 
 const lifetime = 86400;
+// A changed output is saved after a minute. An unchanged one only renews its copy, which keeps recovery close to 24 hours.
+const changedIntervalMs = 60_000;
+const unchangedIntervalMs = 3_600_000;
 const retryable = new Set(["source_unreachable", "source_failed", "source_redirect_limit", "source_response_too_large", "no_nodes_found",
   "subscription_storage_unavailable", "stored_subscription_invalid"]);
 type Snapshot = { savedAt: number; content: string; headers: [string, string][]; revision?: string };
@@ -31,6 +34,7 @@ export async function withSubscriptionRecovery(
     const headers = new Headers(previous.headers);
     headers.set("X-Subscription-Refresh-Status", "cached");
     headers.set("X-Subscription-Render-Cache", "hit");
+    headers.set("X-Subscription-Last-Success", new Date(previous.savedAt).toISOString());
     headers.set("Cache-Control", "no-store");
     return new Response(previous.content, { headers });
   }
@@ -48,17 +52,23 @@ export async function withSubscriptionRecovery(
     return new Response(previous.content, { headers });
   }
   if (response.status !== 200) return response;
-  response.headers.set("X-Subscription-Refresh-Status", "fresh");
-  response.headers.set("X-Subscription-Last-Success", new Date().toISOString());
-  // Unchanged snapshots are throttled; a new source/deployment revision replaces stale output immediately.
-  if (!previous || Date.now() - previous.savedAt >= 60000 || (freshOutput && previous.revision !== freshOutput.revision)) {
+  const headers = [...response.headers] as [string, string][];
+  const age = previous ? Date.now() - previous.savedAt : Infinity;
+  // A new source/deployment revision replaces stale output immediately.
+  if (age >= changedIntervalMs || (freshOutput && previous?.revision !== freshOutput.revision)) {
     try {
       const content = await response.clone().text();
-      if (new TextEncoder().encode(content).length > 1_800_000) throw new Error("Snapshot too large");
-      await storage.put(key, JSON.stringify({ savedAt: Date.now(), content, headers: [...response.headers],
-        ...(freshOutput ? { revision: freshOutput.revision } : {}) } satisfies Snapshot), { expirationTtl: lifetime });
+      const unchanged = previous?.content === content && JSON.stringify(previous.headers) === JSON.stringify(headers)
+        && previous.revision === freshOutput?.revision;
+      if (!unchanged || age >= unchangedIntervalMs) {
+        if (new TextEncoder().encode(content).length > 1_800_000) throw new Error("Snapshot too large");
+        await storage.put(key, JSON.stringify({ savedAt: Date.now(), content, headers,
+          ...(freshOutput ? { revision: freshOutput.revision } : {}) } satisfies Snapshot), { expirationTtl: lifetime });
+      }
     } catch { storageAvailable = false; }
   }
+  response.headers.set("X-Subscription-Refresh-Status", "fresh");
+  response.headers.set("X-Subscription-Last-Success", new Date().toISOString());
   if (!storageAvailable) response.headers.set("X-Subscription-Recovery-Storage", "unavailable");
   return response;
 }

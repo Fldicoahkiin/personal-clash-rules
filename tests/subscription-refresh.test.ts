@@ -81,3 +81,31 @@ describe("storage failures", () => {
     expect(await response.text()).not.toContain("secret");
   });
 });
+
+describe("the saved copy of an output", () => {
+  const saves = (subscription: Awaited<ReturnType<typeof published>>) => (
+    vi.mocked(subscription.env.SUBSCRIPTIONS.put).mock.calls.filter(([key]) => key.startsWith("last-good:")).length
+  );
+
+  it("is not written again while the output stays the same", async () => {
+    const subscription = await published();
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+    await subscription.download();
+    expect(saves(subscription)).toBe(1);
+  });
+
+  it("is renewed every hour, so it still covers a day of failures", async () => {
+    const subscription = await published();
+    vi.setSystemTime(Date.now() + hour);
+    await subscription.download();
+    expect(saves(subscription)).toBe(2);
+  });
+
+  it("follows a changed output after a minute", async () => {
+    const subscription = await published();
+    vi.setSystemTime(Date.now() + 60_000);
+    subscription.answer(nodes.replace("香港", "日本"));
+    await subscription.download();
+    expect(saves(subscription)).toBe(2);
+  });
+});
