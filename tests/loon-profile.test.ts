@@ -88,6 +88,24 @@ describe("Loon lines from converted nodes", () => {
     for (const legacy of ["udp-relay", "tls-name", "obfs-password", ",none,"]) expect(output).not.toContain(legacy);
   });
 
+  it("writes transports, the VMess handshake and cipher names Loon documents", async () => {
+    const base = { server: "192.0.2.30", port: 443, uuid: "00000000-0000-4000-8000-000000000006", tls: true, servername: "cdn.example.com" };
+    const list = [
+      { ...base, name: "GRPC", type: "vless", network: "grpc", "grpc-opts": { "grpc-service-name": "svc" } },
+      { ...base, name: "LEGACY", type: "vmess", alterId: 64, cipher: "chacha20-poly1305" },
+      { name: "TROJAN-WS", type: "trojan", server: "192.0.2.31", port: 443, password: "pass", sni: "t.example.com", network: "ws", "ws-opts": { path: "/t", headers: { Host: "h.example.com" } } },
+      { ...base, name: "H2", type: "vless", network: "h2" },
+    ];
+    const output = await produceTarget({} as SubscriptionEnv, list, "loon");
+    expect(lineOf(output, "GRPC")).toContain("transport=grpc");
+    expect(lineOf(output, "GRPC")).toContain("grpc-service-name=svc");
+    expect(lineOf(output, "LEGACY")).toMatch(/^LEGACY=VMess,192\.0\.2\.30,443,chacha20-ietf-poly1305,/);
+    expect(lineOf(output, "LEGACY")).toContain("alterId=64");
+    expect(lineOf(output, "TROJAN-WS")).toContain("transport=ws,");
+    expect(lineOf(output, "TROJAN-WS")).toContain("path=/t,host=h.example.com");
+    expect(countTargetCompatibleNodes(list, "loon")).toBe(3);
+  });
+
   it("keeps the shared allowlist, ICBC ranges and domestic IPs direct in local rules", async () => {
     const output = await produceTarget({} as SubscriptionEnv, nodes, "loon-config");
     const local = output.split("[Rule]\n")[1].split("\n\n")[0].split("\n");

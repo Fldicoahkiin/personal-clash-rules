@@ -13,7 +13,7 @@ import { createSurfboardProfile, createSurgeProfile } from "../surge-profile";
 import { isMihomoConfigTarget, type OutputTarget, type SubscriptionEnv } from "../types";
 import { base64Utf8 } from "./codec";
 import { renderSingBoxJson, renderSingBoxNodeResource, singBoxCanRepresent } from "./produce-sing-box";
-import { egernCanRepresent, qxCanRepresent, renderEgernYaml, renderLoonProxies, renderQxProxies, renderSurfboardProxies, renderSurgeProxies, surgeFamilyCanRepresent } from "./produce-text";
+import { canCarryTransport, egernCanRepresent, renderEgernYaml, renderLoonProxies, renderQxProxies, renderSurfboardProxies, renderSurgeProxies } from "./produce-text";
 import { renderProxyUris } from "./produce-uri";
 import type { ProxyNode } from "./types";
 
@@ -23,10 +23,10 @@ function isTargetCompatible(proxy: ProxyNode, target: OutputTarget): boolean {
   if (["clash-party-config", "mihomo-config", "stash-config", "mihomo", "clash", "stash", "json"].includes(target)) return true;
   if (["uri", "v2ray", "shadowrocket", "shadowrocket-config"].includes(target)) return ["ss", "ssr", "vmess", "vless", "trojan", "hysteria", "hysteria2", "tuic", "anytls", "http", "socks5", "wireguard"].includes(proxy.type);
   if (["sing-box", "sing-box-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "hysteria", "hysteria2", "tuic", "anytls", "http", "socks5"].includes(proxy.type) && singBoxCanRepresent(proxy);
-  if (["surge", "surge-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "tuic", "anytls", "snell"].includes(proxy.type) && surgeFamilyCanRepresent(proxy, "surge");
-  if (["surfboard", "surfboard-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "tuic", "anytls"].includes(proxy.type) && surgeFamilyCanRepresent(proxy, "surfboard");
-  if (["loon", "loon-config"].includes(target)) return ["ss", "ssr", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "anytls"].includes(proxy.type);
-  if (target === "quantumult-x") return ["ss", "ssr", "vmess", "vless", "trojan", "http", "socks5", "anytls", "hysteria2"].includes(proxy.type) && qxCanRepresent(proxy);
+  if (["surge", "surge-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "tuic", "anytls", "snell"].includes(proxy.type) && canCarryTransport(proxy, "surge");
+  if (["surfboard", "surfboard-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "tuic", "anytls"].includes(proxy.type) && canCarryTransport(proxy, "surge");
+  if (["loon", "loon-config"].includes(target)) return ["ss", "ssr", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "anytls"].includes(proxy.type) && canCarryTransport(proxy, "loon");
+  if (target === "quantumult-x") return ["ss", "ssr", "vmess", "vless", "trojan", "http", "socks5", "anytls", "hysteria2"].includes(proxy.type) && canCarryTransport(proxy, "qx");
   if (["egern", "egern-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "tuic", "anytls", "wireguard"].includes(proxy.type) && egernCanRepresent(proxy);
   return false;
 }

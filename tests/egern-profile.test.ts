@@ -78,6 +78,12 @@ describe("Egern configuration from converted nodes", () => {
     expect(parse(await produceTarget({} as SubscriptionEnv, nodes, "egern")).proxies).toEqual(config.proxies);
   });
 
+  it("verifies AnyTLS certificates unless the source skips it, because Egern skips by default", async () => {
+    const anytls = { type: "anytls", server: "192.0.2.19", port: 443, password: "pass", sni: "anytls.example.com" };
+    const { proxies } = parse(await produceTarget({} as SubscriptionEnv, [{ ...anytls, name: "VERIFY" }, { ...anytls, name: "SKIP", "skip-cert-verify": true }], "egern"));
+    expect(proxies.map((proxy: { anytls: { skip_tls_verify: boolean } }) => proxy.anytls.skip_tls_verify)).toEqual([false, true]);
+  });
+
   it("keeps the shared allowlist, ICBC ranges and domestic IPs direct", async () => {
     const rules: Array<Record<string, { match: string; policy: string; no_resolve?: boolean }>> = parse(await produceTarget({} as SubscriptionEnv, nodes, "egern-config")).rules;
     expect(rules).toContainEqual({ domain_suffix: { match: "alipay.com", policy: "DIRECT" } });

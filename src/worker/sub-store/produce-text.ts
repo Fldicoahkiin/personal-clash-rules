@@ -6,7 +6,7 @@ import type { ProxyNode } from "./types";
 
 // Adapted from realchendahuang/sub-store-cloudflare under AGPL-3.0.
 export function renderSurgeProxies(proxies: ProxyNode[]) {
-  return renderTextProxyList(proxies, "surge", toSurgeProxyLine);
+  return renderTextProxyList(proxies, "surge", (proxy) => toSurgeProxyLine(proxy, "surge"));
 }
 
 export function renderSurfboardProxies(proxies: ProxyNode[]) {
@@ -33,11 +33,13 @@ export function renderEgernYaml(proxies: ProxyNode[]) {
   return stringifyYaml({ proxies: list });
 }
 
-function toSurgeProxyLine(proxy: ProxyNode, client: "surge" | "surfboard" = "surge") {
+function toSurgeProxyLine(proxy: ProxyNode, client: "surge" | "surfboard") {
   const name = sanitizeTextProxyName(proxy.name);
   const base = `${name}=${surgeType(proxy)},${proxy.server},${proxy.port}`;
-  const entries = commonTextOptions(proxy);
-  entries.push(["server-cert-fingerprint-sha256", certFingerprint(proxy)]);
+  const pin = certFingerprint(proxy);
+  // Surge checks nothing while skip-cert-verify is on, a pin included.
+  const entries = commonTextOptions(client === "surge" && pin ? { ...proxy, "skip-cert-verify": false } : proxy);
+  entries.push(["server-cert-fingerprint-sha256", pin]);
 
   if (proxy.type === "ss") {
     entries.unshift(["encrypt-method", proxy.cipher || "none"], ["password", proxy.password]);
@@ -45,12 +47,12 @@ function toSurgeProxyLine(proxy: ProxyNode, client: "surge" | "surfboard" = "sur
     return joinTextProxy(base, entries);
   }
   if (proxy.type === "vmess") {
-    // alterId 0 is the AEAD handshake; Surge defaults vmess-aead to false.
+    // alterId 0 is the AEAD handshake; vmess-aead defaults to false in Surge and true in Surfboard.
     entries.unshift(
       ["username", proxy.uuid], ["encrypt-method", surgeVmessCipher(proxy.cipher)], ["tls", proxy.tls], ["sni", proxy.servername],
-      ["vmess-aead", Number(proxy.alterId ?? 0) === 0 ? true : undefined],
+      ["vmess-aead", !isLegacyVmess(proxy)],
     );
-    appendWsOptions(entries, proxy, "surge");
+    appendSurgeWebSocket(entries, proxy);
     return joinTextProxy(base, entries);
   }
   if (proxy.type === "vless") {
@@ -60,19 +62,20 @@ function toSurgeProxyLine(proxy: ProxyNode, client: "surge" | "surfboard" = "sur
       ["username", proxy.uuid], ["flow", proxy.flow], ["sni", proxy.servername], ["tls", realityOpts ? undefined : proxy.tls],
       ["reality-public-key", realityOpts?.["public-key"]], ["reality-short-id", realityOpts?.["short-id"]],
     );
-    appendWsOptions(entries, proxy, "surge");
+    appendSurgeWebSocket(entries, proxy);
     if (proxy.network === "grpc") entries.push(["grpc", true], ["grpc-service-name", grpcOpts?.["grpc-service-name"]]);
     return joinTextProxy(base, entries);
   }
   if (proxy.type === "trojan") {
     entries.unshift(["password", proxy.password], ["sni", proxy.sni || proxy.servername]);
+    appendSurgeWebSocket(entries, proxy);
     return joinTextProxy(base, entries);
   }
   if (proxy.type === "http" || proxy.type === "socks5") {
     // Surfboard documents credentials only as positional fields.
     if (client === "surfboard") {
       entries.unshift(["sni", proxy.sni || proxy.servername]);
-      const credentials = proxy.username ? `,${formatTextOptionValue(proxy.username)},${formatTextOptionValue(proxy.password ?? "")}` : "";
+      const credentials = proxy.username ? `,${positionalValue(proxy.username)},${positionalValue(proxy.password)}` : "";
       return joinTextProxy(`${base}${credentials}`, entries);
     }
     entries.unshift(["username", proxy.username], ["password", proxy.password], ["tls", proxy.tls], ["sni", proxy.sni || proxy.servername]);
@@ -89,7 +92,7 @@ function toSurgeProxyLine(proxy: ProxyNode, client: "surge" | "surfboard" = "sur
   }
   if (proxy.type === "anytls") {
     entries.unshift(["sni", proxy.sni || proxy.servername]);
-    if (client === "surfboard") return joinTextProxy(`${base},${formatTextOptionValue(proxy.password ?? "")}`, entries);
+    if (client === "surfboard") return joinTextProxy(`${base},${positionalValue(proxy.password)}`, entries);
     entries.unshift(["password", proxy.password]);
     return joinTextProxy(base, entries);
   }
@@ -106,10 +109,16 @@ function toSurfboardProxyLine(proxy: ProxyNode) {
     : undefined;
 }
 
-// VLESS transports each client documents: Surge adds gRPC to TCP and WebSocket.
-export function surgeFamilyCanRepresent(proxy: ProxyNode, client: "surge" | "surfboard"): boolean {
-  if (proxy.type !== "vless") return true;
-  return [undefined, "", "tcp", "ws", ...(client === "surge" ? ["grpc"] : [])].includes(proxy.network as string | undefined);
+// Transports each client documents besides plain TCP and TLS. A node on another one cannot connect, so it is left out.
+const textTransports: Record<"surge" | "loon" | "qx", Record<string, string[]>> = {
+  surge: { vmess: ["ws"], vless: ["ws", "grpc"], trojan: ["ws"] }, // Surfboard documents the same set.
+  loon: { vmess: ["ws", "grpc"], vless: ["ws", "grpc"], trojan: ["ws", "grpc"] },
+  qx: { vmess: ["ws"], vless: ["ws"], trojan: ["ws"] },
+};
+
+export function canCarryTransport(proxy: ProxyNode, client: keyof typeof textTransports): boolean {
+  const transports = textTransports[client][proxy.type];
+  return !transports || !proxy.network || proxy.network === "tcp" || transports.includes(String(proxy.network));
 }
 
 // Surge lists aes-128-gcm and chacha20-ietf-poly1305; other VMess ciphers fall back to its default.
@@ -142,21 +151,23 @@ function toLoonProxyLine(proxy: ProxyNode) {
   }
   if (proxy.type === "vmess" || proxy.type === "vless") {
     entries.unshift(["transport", proxy.network || "tcp"], ["over-tls", proxy.tls], ["sni", proxy.servername], ["flow", proxy.flow]);
-    appendWsOptions(entries, proxy, "loon");
+    if (proxy.type === "vmess") entries.push(["alterId", Number(proxy.alterId ?? 0)]);
+    appendLoonTransport(entries, proxy);
     appendRealityOptions(entries, proxy);
     const head = proxy.type === "vmess"
-      ? `${name}=VMess,${proxy.server},${proxy.port},${proxy.cipher || "auto"}`
+      ? `${name}=VMess,${proxy.server},${proxy.port},${proxy.cipher === "chacha20-poly1305" ? "chacha20-ietf-poly1305" : proxy.cipher || "auto"}`
       : `${name}=VLESS,${proxy.server},${proxy.port}`;
     return joinTextProxy(`${head},${quoteTextValue(proxy.uuid)}`, entries);
   }
   if (proxy.type === "trojan" || proxy.type === "anytls") {
-    entries.unshift(["sni", proxy.sni || proxy.servername]);
+    entries.unshift(["transport", proxy.type === "trojan" ? proxy.network : undefined], ["sni", proxy.sni || proxy.servername]);
+    if (proxy.type === "trojan") appendLoonTransport(entries, proxy);
     appendRealityOptions(entries, proxy);
     return joinTextProxy(`${name}=${proxy.type === "trojan" ? "Trojan" : "AnyTLS"},${proxy.server},${proxy.port},${quoteTextValue(proxy.password)}`, entries);
   }
   if (proxy.type === "http" || proxy.type === "socks5") {
     const type = proxy.type === "socks5" ? "socks5" : proxy.tls ? "https" : "http";
-    const credentials = proxy.username ? `,${formatTextOptionValue(proxy.username)},${quoteTextValue(proxy.password)}` : "";
+    const credentials = proxy.username ? `,${positionalValue(proxy.username)},${quoteTextValue(proxy.password)}` : "";
     entries.unshift(["over-tls", proxy.type === "socks5" ? proxy.tls : undefined], ["sni", proxy.sni || proxy.servername]);
     return joinTextProxy(`${name}=${type},${proxy.server},${proxy.port}${credentials}`, entries);
   }
@@ -171,7 +182,8 @@ function toLoonProxyLine(proxy: ProxyNode) {
 function toQxProxyLine(proxy: ProxyNode) {
   const entries = commonTextOptions(proxy).filter(([key]) => key !== "skip-cert-verify" && key !== "alpn");
   const reality = Boolean((proxy["reality-opts"] as Record<string, unknown> | undefined)?.["public-key"]);
-  const verification: Array<[string, unknown]> = reality ? [] : [["tls-verification", !proxy["skip-cert-verify"]], ["tls-cert-sha256", certFingerprint(proxy)]];
+  const pin = certFingerprint(proxy);
+  const verification: Array<[string, unknown]> = reality ? [] : [["tls-verification", Boolean(pin) || !proxy["skip-cert-verify"]], ["tls-cert-sha256", pin]];
   const tag: [string, unknown] = ["tag", sanitizeQxTag(proxy.name)];
 
   if (proxy.type === "ss") {
@@ -184,14 +196,18 @@ function toQxProxyLine(proxy: ProxyNode) {
     return joinTextProxy(`shadowsocks=${proxy.server}:${proxy.port}`, [...entries, tag]);
   }
   if (proxy.type === "vmess" || proxy.type === "vless") {
-    entries.unshift(["method", proxy.type === "vmess" ? proxy.cipher || "auto" : "none"], ["password", proxy.uuid]);
+    entries.unshift(["method", proxy.type === "vmess" ? qxVmessCipher(proxy.cipher) : "none"], ["password", proxy.uuid]);
     appendQxTransport(entries, proxy);
     if (proxy.type === "vless") entries.push(["vless-flow", proxy.flow]);
+    else if (isLegacyVmess(proxy)) entries.push(["aead", false]);
     appendQxRealityOptions(entries, proxy);
     return joinTextProxy(`${proxy.type}=${proxy.server}:${proxy.port}`, [...entries, ...(proxy.tls ? verification : []), tag]);
   }
   if (proxy.type === "trojan" || proxy.type === "anytls") {
-    entries.unshift(["password", proxy.password], ["over-tls", true], ["tls-host", proxy.sni || proxy.servername]);
+    const host = proxy.sni || proxy.servername;
+    if (proxy.type === "trojan" && proxy.network === "ws") appendQxTransport(entries, { ...proxy, tls: true, servername: host });
+    else entries.unshift(["over-tls", true], ["tls-host", host]);
+    entries.unshift(["password", proxy.password]);
     appendQxRealityOptions(entries, proxy);
     return joinTextProxy(`${proxy.type}=${proxy.server}:${proxy.port}`, [...entries, ...verification, tag]);
   }
@@ -207,10 +223,9 @@ function toQxProxyLine(proxy: ProxyNode) {
   return undefined;
 }
 
-// Quantumult X carries VMess and VLESS over plain TCP, TLS or WebSocket.
-export function qxCanRepresent(proxy: ProxyNode): boolean {
-  if (proxy.type !== "vmess" && proxy.type !== "vless") return true;
-  return [undefined, "", "tcp", "ws"].includes(proxy.network as string | undefined);
+// The sample configuration lists these three; the client picks the cipher, so `auto` becomes a listed one.
+function qxVmessCipher(cipher: unknown) {
+  return cipher === "none" || cipher === "chacha20-poly1305" ? cipher : "aes-128-gcm";
 }
 
 // Egern keys each node by its protocol and keeps TLS for VMess and VLESS inside `transport`.
@@ -230,7 +245,7 @@ function toEgernProxy(proxy: ProxyNode) {
   }
   if (proxy.type === "vmess") {
     return { vmess: stripUndefined({
-      ...base, user_id: proxy.uuid, security: proxy.cipher || "auto", legacy: Number(proxy.alterId) > 0 || undefined,
+      ...base, user_id: proxy.uuid, security: proxy.cipher || "auto", legacy: isLegacyVmess(proxy) || undefined,
       ...relay, transport: egernTransport(proxy) ?? undefined,
     }) };
   }
@@ -245,7 +260,10 @@ function toEgernProxy(proxy: ProxyNode) {
     }) };
   }
   if (proxy.type === "anytls") {
-    return { anytls: stripUndefined({ ...base, password: proxy.password, ...tls, reality: egernRealityOptions(proxy), ...relay }) };
+    // Egern skips verification for AnyTLS when the field is absent, unlike its other protocols.
+    return { anytls: stripUndefined({
+      ...base, password: proxy.password, ...tls, skip_tls_verify: Boolean(proxy["skip-cert-verify"]), reality: egernRealityOptions(proxy), ...relay,
+    }) };
   }
   if (proxy.type === "hysteria2") {
     return { hysteria2: stripUndefined({ ...base, auth: proxy.password, ...tls, obfs: proxy.obfs, obfs_password: proxy["obfs-password"] }) };
@@ -306,15 +324,18 @@ function commonTextOptions(proxy: ProxyNode): Array<[string, unknown]> {
   ];
 }
 
-function appendWsOptions(entries: Array<[string, unknown]>, proxy: ProxyNode, target: "surge" | "loon") {
+function appendSurgeWebSocket(entries: Array<[string, unknown]>, proxy: ProxyNode) {
   const wsOpts = proxy["ws-opts"] as { path?: unknown; headers?: Record<string, unknown> } | undefined;
   if (proxy.network !== "ws") return;
-  if (target === "surge") {
-    const host = wsHeaderHost(wsOpts);
-    entries.push(["ws", true], ["ws-path", wsOpts?.path || "/"], ["ws-headers", host ? `Host:${host}` : undefined]);
-  } else {
-    entries.push(["path", wsOpts?.path || "/"], ["host", wsHeaderHost(wsOpts)]);
-  }
+  const host = wsHeaderHost(wsOpts);
+  entries.push(["ws", true], ["ws-path", wsOpts?.path || "/"], ["ws-headers", host ? `Host:${host}` : undefined]);
+}
+
+function appendLoonTransport(entries: Array<[string, unknown]>, proxy: ProxyNode) {
+  const wsOpts = proxy["ws-opts"] as { path?: unknown; headers?: Record<string, unknown> } | undefined;
+  const grpcOpts = proxy["grpc-opts"] as { "grpc-service-name"?: unknown } | undefined;
+  if (proxy.network === "ws") entries.push(["path", wsOpts?.path || "/"], ["host", wsHeaderHost(wsOpts)]);
+  if (proxy.network === "grpc") entries.push(["grpc-service-name", grpcOpts?.["grpc-service-name"]]);
 }
 
 function appendPluginOptions(entries: Array<[string, unknown]>, proxy: ProxyNode, target: "surge" | "loon") {
@@ -368,6 +389,17 @@ function formatTextOptionValue(value: unknown) {
 
 function quoteTextValue(value: unknown) {
   return `"${String(value || "").replace(/"/g, '\\"')}"`;
+}
+
+// Inside a comma-separated line an unquoted `=` would read as an option name.
+function positionalValue(value: unknown) {
+  const text = String(value ?? "");
+  return text.includes("=") ? quoteTextValue(text) : formatTextOptionValue(text);
+}
+
+// A non-zero alterId means the server still uses the handshake from before AEAD.
+function isLegacyVmess(proxy: ProxyNode) {
+  return Number(proxy.alterId) > 0;
 }
 
 function certFingerprint(proxy: ProxyNode) {

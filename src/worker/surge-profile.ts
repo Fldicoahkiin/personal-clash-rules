@@ -29,7 +29,8 @@ function readProxyLines(input: string, client: "Surge" | "Surfboard"): string {
   ) {
     throw new ApiError(502, "converter_invalid_response", `${client} node resource is invalid`);
   }
-  return lines.join("\n");
+  // Surge reads VLESS from Mac 6.12.0 and iOS 6.0.0; earlier versions take a line with this prefix as a comment.
+  return lines.map((line) => (client === "Surge" && /^[^=]+=\s*vless\s*,/u.test(line) ? `#!REQUIREMENT CORE_VERSION>=6012000 ${line}` : line)).join("\n");
 }
 
 // Surfboard applies policy-regex-filter to the whole name, so a search pattern is padded to match it.

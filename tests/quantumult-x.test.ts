@@ -28,6 +28,26 @@ describe("Quantumult X lines from converted nodes", () => {
     expect(lineOf(output, "HY2")).toContain(`tls-verification=true,tls-cert-sha256=${"ab".repeat(32)}`);
   });
 
+  it("checks a pinned certificate even when the source also skips verification", async () => {
+    const output = await produceTarget({} as SubscriptionEnv, [{ ...nodes[2], "skip-cert-verify": true }], "quantumult-x");
+    expect(lineOf(output, "HY2")).toContain("tls-verification=true");
+  });
+
+  it("carries Trojan over WebSocket through obfs=wss", async () => {
+    const node = { name: "TROJAN-WS", type: "trojan", server: "192.0.2.15", port: 443, password: "pass", sni: "t.example.com", network: "ws", "ws-opts": { path: "/t" } };
+    const output = await produceTarget({} as SubscriptionEnv, [node], "quantumult-x");
+    expect(lineOf(output, "TROJAN-WS")).toContain("obfs=wss,obfs-uri=/t,obfs-host=t.example.com");
+    expect(output).not.toContain("over-tls=");
+  });
+
+  it("gives VMess a cipher Quantumult X lists and turns AEAD off for legacy servers", async () => {
+    const vmess = { type: "vmess", server: "192.0.2.12", port: 80, uuid: "00000000-0000-4000-8000-000000000005", cipher: "auto" };
+    const output = await produceTarget({} as SubscriptionEnv, [{ ...vmess, name: "AEAD", alterId: 0 }, { ...vmess, name: "LEGACY", alterId: 64 }], "quantumult-x");
+    expect(lineOf(output, "AEAD")).toContain("method=aes-128-gcm");
+    expect(lineOf(output, "AEAD")).not.toContain("aead=");
+    expect(lineOf(output, "LEGACY")).toContain("aead=false");
+  });
+
   it("states certificate verification instead of the skip flag Quantumult X does not read", async () => {
     const output = await produceTarget({} as SubscriptionEnv, nodes, "quantumult-x");
     expect(lineOf(output, "TROJAN")).toContain("tls-verification=false");

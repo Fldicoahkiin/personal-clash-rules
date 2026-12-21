@@ -73,6 +73,40 @@ describe("Surge and Surfboard lines from converted nodes", () => {
     expect(lineOf(output, "HTTP")).toMatch(/^HTTP=http,192\.0\.2\.21,8080,user,pass/);
   });
 
+  it("checks a pinned certificate even when the source also skips verification", async () => {
+    const output = await produceTarget({} as SubscriptionEnv, [{ ...nodes[2], "skip-cert-verify": true }], "surge");
+    expect(lineOf(output, "HY2")).toContain("skip-cert-verify=false");
+  });
+
+  it("carries Trojan over WebSocket and leaves out transports the client has no option for", async () => {
+    const trojan = { type: "trojan", server: "192.0.2.15", port: 443, password: "pass", sni: "t.example.com" };
+    const list = [{ ...trojan, name: "TROJAN-WS", network: "ws", "ws-opts": { path: "/t" } }, { ...trojan, name: "TROJAN-GRPC", network: "grpc" }, { ...nodes[0], name: "VMESS-GRPC", network: "grpc" }];
+    for (const client of ["surge", "surfboard"] as const) {
+      const output = await produceTarget({} as SubscriptionEnv, list, client);
+      expect(output.split("\n")).toHaveLength(1);
+      expect(lineOf(output, "TROJAN-WS")).toContain("ws=true,ws-path=/t");
+      expect(countTargetCompatibleNodes(list, client)).toBe(1);
+    }
+  });
+
+  it("states the VMess handshake for legacy servers, whose default differs between the two clients", async () => {
+    const legacy = [{ ...nodes[0], alterId: 64 }];
+    for (const client of ["surge", "surfboard"] as const) {
+      expect(lineOf(await produceTarget({} as SubscriptionEnv, legacy, client), "VMESS-WS")).toContain("vmess-aead=false");
+    }
+  });
+
+  it("quotes positional Surfboard credentials that contain an equals sign", async () => {
+    const output = await produceTarget({} as SubscriptionEnv, [{ ...nodes[4], password: "cGFzcw==" }], "surfboard");
+    expect(lineOf(output, "ANYTLS")).toMatch(/^ANYTLS=anytls,192\.0\.2\.19,443,"cGFzcw==",/);
+  });
+
+  it("limits VLESS lines in the Surge profile to versions that know the protocol", async () => {
+    const lines = (await produceTarget({} as SubscriptionEnv, nodes, "surge-config")).split("\n");
+    expect(lines.filter((line) => line.includes("=vless,"))).toEqual([expect.stringMatching(/^#!REQUIREMENT CORE_VERSION>=6012000 VLESS-REALITY=vless,/)]);
+    expect(lines.some((line) => line.startsWith("HY2=hysteria2,"))).toBe(true);
+  });
+
   it.each(["surge-config", "surfboard-config", "loon-config"] as const)("builds %s from node names that open like a section or a comment", async (target) => {
     const names = ["[DigitalOcean] 美国 San Francisco · 192.0.2.50", "#1 香港"];
     const output = await produceTarget({} as SubscriptionEnv, names.map((name) => ({ ...nodes[2], name })), target);
