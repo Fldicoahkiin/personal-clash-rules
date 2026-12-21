@@ -52,4 +52,32 @@ describe("storage failures", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("X-Subscription-Refresh-Error")).toBe("subscription_storage_unavailable");
   });
+
+  it("reports a link that could not be stored", async () => {
+    const converter = createConverter();
+    converter.answer(nodes);
+    converter.env.SUBSCRIPTIONS.put = async () => { throw new Error("quota used up"); };
+    const response = await converter.create("mihomo-config");
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ error: "subscription_storage_unavailable" });
+  });
+
+  it("reports a synchronization that could not be stored", async () => {
+    const converter = createConverter();
+    converter.env.SUBSCRIPTIONS.put = async () => { throw new Error("quota used up"); };
+    const response = await converter.send("/api/subscriptions/sync", { method: "POST", body: JSON.stringify({
+      id: "a".repeat(16), managementToken: "b".repeat(32), target: "mihomo-config",
+      config: { sources: [{ type: "subscription", value: "https://airport.example/sub" }] },
+      snapshot: { readAt: new Date().toISOString(), sources: [{ content: nodes, metadata: {} }] },
+    }) });
+    expect(response.status).toBe(503);
+  });
+
+  it("answers an unexpected failure as JSON without its message", async () => {
+    const converter = createConverter();
+    converter.env.SUBSCRIPTION_RATE_LIMITER.limit = async () => { throw new Error("https://airport.example/secret"); };
+    const response = await converter.create("mihomo-config");
+    expect(response.status).toBe(500);
+    expect(await response.text()).not.toContain("secret");
+  });
 });

@@ -212,6 +212,7 @@ export function subscriptionErrorText(error: unknown, backend = ""): string {
     invalid_local_subscription: "请先用本地后端生成订阅，再同步到云端",
     subscription_storage_unavailable: "云端存储暂时不可用，请稍后重试",
     stored_subscription_invalid: "已保存的订阅不符合当前版本的校验，请重新同步或生成",
+    conversion_failed: "转换失败，请稍后重试；已有链接不变",
   };
   return messages[error.code] ?? error.message;
 }

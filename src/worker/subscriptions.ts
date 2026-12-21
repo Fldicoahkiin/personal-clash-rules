@@ -504,7 +504,7 @@ async function createSubscription(
   const body = await readRequestObject(request);
   const { config, generated, target } = await buildSubscription(env, body);
   const token = randomSubscriptionId();
-  await env.SUBSCRIPTIONS.put(`${subscriptionKeyPrefix}${token}`, JSON.stringify(config));
+  await writeStoredSubscription(env, token, JSON.stringify(config));
   await withSubscriptionRecovery(env.SUBSCRIPTIONS, `${token}/${target}`, async () => subscriptionResponse(config, generated, target, new URL(urlsForToken(url.origin, token)[target])));
 
   return json({
@@ -560,6 +560,15 @@ async function readStoredSubscription(env: SubscriptionEnv, token: string): Prom
     }
   }
   return null;
+}
+
+async function writeStoredSubscription(env: SubscriptionEnv, token: string, record: string): Promise<void> {
+  try {
+    await env.SUBSCRIPTIONS.put(`${subscriptionKeyPrefix}${token}`, record);
+  } catch (error) {
+    console.error(JSON.stringify({ event: "subscription_storage_write_failed", error: error instanceof Error ? error.name : "unknown" }));
+    throw new ApiError(503, "subscription_storage_unavailable", "Subscription storage is temporarily unavailable");
+  }
 }
 
 // A stored record that no longer passes current validation is a deployment problem, not a missing link.
@@ -677,7 +686,6 @@ async function syncSubscription(request: Request, url: URL, env: SubscriptionEnv
     || typeof body.managementToken !== "string" || !/^[\w-]{32}$/u.test(body.managementToken)) {
     throw new ApiError(400, "invalid_sync_identity", "A random sync identity and management token are required");
   }
-  const key = `${subscriptionKeyPrefix}${body.id}`;
   const existing = await readStoredSubscription(env, body.id);
   const managementHash = await hashText(body.managementToken);
   let previous: { managementHash: string; readAt: string } | undefined;
@@ -699,7 +707,7 @@ async function syncSubscription(request: Request, url: URL, env: SubscriptionEnv
   if (previous && previous.readAt !== snapshot.readAt && Date.now() - Date.parse(previous.readAt) < 60_000) {
     throw new ApiError(429, "sync_too_soon", "Wait a minute before synchronizing again");
   }
-  if (!previous || previous.readAt !== snapshot.readAt) await env.SUBSCRIPTIONS.put(key, record);
+  if (!previous || previous.readAt !== snapshot.readAt) await writeStoredSubscription(env, body.id, record);
   return json({ nodeStats: generated.nodeStats, profileName: displayProfileName(config, generated.inheritedName),
     sourceMode: "local-sync", target: body.target, usage: generated.usage, syncedAt: snapshot.readAt,
     url: urlsForToken(url.origin, body.id)[body.target], universalUrl: universalUrlForToken(url.origin, body.id),
@@ -793,6 +801,8 @@ export async function routeSubscriptionRequest(
         { status: error.status, headers },
       );
     }
-    throw error;
+    // Messages of unexpected errors may quote a source, so only the kind is logged.
+    console.error(JSON.stringify({ event: "subscription_request_failed", error: error instanceof Error ? error.name : "unknown" }));
+    return json({ error: "conversion_failed", message: "The request could not be completed" }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }
