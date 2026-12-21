@@ -1,5 +1,5 @@
 import { ApiError } from "../api-error";
-import { numberOrUndefined, parseWireGuardReserved, stripUndefined } from "./codec";
+import { numberOrUndefined, stripUndefined } from "./codec";
 import { TEST_URL, type ProxyNode, type SingBoxOutbound } from "./types";
 
 // Adapted from realchendahuang/sub-store-cloudflare under AGPL-3.0.
@@ -40,13 +40,38 @@ export function renderSingBoxJson(proxies: ProxyNode[]) {
   return JSON.stringify(
     {
       log: { level: "info" },
-      inbounds: [{ type: "mixed", tag: "mixed-in", listen: "127.0.0.1", listen_port: 7890, sniff: true }],
+      inbounds: [{ type: "mixed", tag: "mixed-in", listen: "127.0.0.1", listen_port: 7890 }],
       outbounds,
-      route: { auto_detect_interface: true, final: "PROXY" },
+      route: { rules: [{ action: "sniff" }], auto_detect_interface: true, final: "PROXY" },
     },
     null,
     2,
   );
+}
+
+// sing-box 1.14 has no full-certificate pin (certificate_sha256 arrives in 1.15) and no WireGuard outbound
+// (WireGuard moved to endpoints in 1.13); such nodes, and transports without a mapping, are left out.
+export function singBoxCanRepresent(proxy: ProxyNode): boolean {
+  if (proxy.type === "wireguard" || proxy.fingerprint) return false;
+  return ["vmess", "vless", "trojan"].includes(proxy.type) ? singBoxTransport(proxy) !== null : true;
+}
+
+// mihomo's `network` names the transport; sing-box's `network` limits tcp/udp, and the transport has its own object.
+function singBoxTransport(proxy: ProxyNode): Record<string, unknown> | undefined | null {
+  if (!proxy.network || proxy.network === "tcp") return undefined;
+  if (proxy.network === "ws") {
+    const wsOpts = proxy["ws-opts"] as { path?: unknown; headers?: unknown } | undefined;
+    return stripUndefined({ type: "ws", path: wsOpts?.path || "/", headers: wsOpts?.headers });
+  }
+  if (proxy.network === "grpc") {
+    const grpcOpts = proxy["grpc-opts"] as { "grpc-service-name"?: unknown } | undefined;
+    return stripUndefined({ type: "grpc", service_name: grpcOpts?.["grpc-service-name"] || undefined });
+  }
+  return null;
+}
+
+function bandwidthMbps(value: unknown) {
+  return typeof value === "string" ? numberOrUndefined(value.match(/^\s*(\d+(?:\.\d+)?)/)?.[1]) : numberOrUndefined(value);
 }
 
 function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
@@ -59,8 +84,8 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
       server_port: proxy.port,
       uuid: proxy.uuid,
       flow: proxy.flow,
-      network: proxy.network || "tcp",
       packet_encoding: "xudp",
+      transport: singBoxTransport(proxy) ?? undefined,
       tls: proxy.tls
         ? stripUndefined({
             enabled: true,
@@ -93,8 +118,8 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
       server: proxy.server,
       server_port: proxy.port,
       auth_str: proxy.auth_str,
-      up_mbps: numberOrUndefined(proxy.up),
-      down_mbps: numberOrUndefined(proxy.down),
+      up_mbps: bandwidthMbps(proxy.up),
+      down_mbps: bandwidthMbps(proxy.down),
       obfs: proxy.obfs ? String(proxy.obfs) : undefined,
       tls: { enabled: true, server_name: proxy.sni, insecure: Boolean(proxy["skip-cert-verify"]) },
     });
@@ -139,6 +164,7 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
       server_port: proxy.port,
       password: proxy.password,
       tls: { enabled: true, server_name: proxy.sni, insecure: Boolean(proxy["skip-cert-verify"]) },
+      transport: singBoxTransport(proxy) ?? undefined,
     });
   }
 
@@ -178,21 +204,6 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
     });
   }
 
-  if (proxy.type === "wireguard") {
-    const localAddress = [proxy.ip, proxy.ipv6].map((item) => String(item || "").trim()).filter(Boolean);
-    return stripUndefined({
-      type: "wireguard",
-      tag: proxy.name,
-      server: proxy.server,
-      server_port: proxy.port,
-      local_address: localAddress.length > 0 ? localAddress : undefined,
-      private_key: proxy["private-key"],
-      peer_public_key: proxy["public-key"],
-      pre_shared_key: proxy["pre-shared-key"],
-      reserved: parseWireGuardReserved(proxy.reserved),
-    });
-  }
-
   if (proxy.type === "vmess") {
     return stripUndefined({
       type: "vmess",
@@ -203,14 +214,7 @@ function toSingBoxOutbound(proxy: ProxyNode): SingBoxOutbound | undefined {
       security: proxy.cipher || "auto",
       alter_id: proxy.alterId,
       tls: proxy.tls ? { enabled: true, server_name: proxy.servername } : undefined,
-      transport:
-        proxy.network === "ws"
-          ? {
-              type: "ws",
-              path: (proxy["ws-opts"] as { path?: unknown } | undefined)?.path || "/",
-              headers: (proxy["ws-opts"] as { headers?: unknown } | undefined)?.headers,
-            }
-          : undefined,
+      transport: singBoxTransport(proxy) ?? undefined,
     });
   }
 

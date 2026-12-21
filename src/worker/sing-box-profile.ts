@@ -11,8 +11,6 @@ type SingBoxOutbound = Record<string, unknown> & {
   tag: string;
 };
 
-const processNames = ["codex", "codex.exe", "claude", "claude.exe"];
-
 function readNodeResource(input: string): {
   outbounds: SingBoxOutbound[];
   endpoints?: unknown[];
@@ -113,30 +111,36 @@ function policyOutbounds(nodeTags: string[]): Array<Record<string, unknown>> {
   });
 }
 
+// mihomo matches PROCESS-NAME-REGEX against the process name; sing-box's process_path_regex sees the whole path.
+function processPathPattern(pattern: string): string {
+  return pattern.replace(/^(\(\?i\))?\^/u, (_, flag: string | undefined) => `${flag ?? ""}(^|[/\\\\])`);
+}
+
 function routeRules(): Array<Record<string, unknown>> {
-  let processRuleAdded = false;
-  const rules: Array<Record<string, unknown>> = [];
+  // TUN connections carry only an IP; sniffing recovers the domain the rule sets match on.
+  const rules: Array<Record<string, unknown>> = [{ action: "sniff" }];
   for (const rule of mihomoRules) {
-    if (rule.startsWith("PROCESS-NAME-REGEX,")) {
-      if (!processRuleAdded) {
-        processRuleAdded = true;
-        rules.push({
-          process_name: processNames,
-          action: "route",
-          outbound: "AI",
-        });
-      }
+    const [kind, value, policy] = rule.split(",");
+    const field = { "DOMAIN-SUFFIX": "domain_suffix", "IP-CIDR": "ip_cidr" }[kind];
+    if (field) {
+      const previous = rules.at(-1)!;
+      const values = previous[field] as string[] | undefined;
+      if (values && previous.outbound === policy) values.push(value);
+      else rules.push({ [field]: [value], action: "route", outbound: policy });
       continue;
     }
-    if (!rule.startsWith("RULE-SET,")) {
+    if (kind === "PROCESS-NAME-REGEX") {
+      rules.push({ process_path_regex: [processPathPattern(value)], action: "route", outbound: policy });
       continue;
     }
-    const [, name, policy] = rule.split(",");
-    if (!mihomoRuleProviders[name]) {
-      throw new Error(`Unknown rule provider: ${name}`);
+    if (kind !== "RULE-SET") {
+      continue;
+    }
+    if (!mihomoRuleProviders[value]) {
+      throw new Error(`Unknown rule provider: ${value}`);
     }
     rules.push({
-      rule_set: [name],
+      rule_set: [value],
       action: "route",
       outbound: policy,
     });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createSingBoxProfile } from "../src/worker/sing-box-profile";
-import { produceTarget } from "../src/worker/sub-store/produce";
+import { countTargetCompatibleNodes, produceTarget } from "../src/worker/sub-store/produce";
 import type { SubscriptionEnv } from "../src/worker/types";
 
 describe("createSingBoxProfile", () => {
@@ -82,11 +82,6 @@ describe("createSingBoxProfile", () => {
       default_http_client: "rule-download",
       default_domain_resolver: "local",
       rules: expect.arrayContaining([
-        {
-          process_name: ["codex", "codex.exe", "claude", "claude.exe"],
-          action: "route",
-          outbound: "AI",
-        },
         { rule_set: ["ai-openai"], action: "route", outbound: "AI" },
       ]),
       rule_set: expect.arrayContaining([
@@ -109,6 +104,63 @@ describe("createSingBoxProfile", () => {
 });
 
 describe("sing-box complete configuration", () => {
+  const vless = { type: "vless", server: "192.0.2.13", port: 443, uuid: "00000000-0000-4000-8000-000000000001", tls: true, servername: "cdn.example.com" };
+
+  it("carries VLESS transports in transport and leaves network to its tcp/udp meaning", async () => {
+    const nodes = [
+      { ...vless, name: "VLESS-WS", network: "ws", "ws-opts": { path: "/vless", headers: { Host: "cdn.example.com" } } },
+      { ...vless, name: "VLESS-gRPC", network: "grpc", "grpc-opts": { "grpc-service-name": "svc" } },
+      { ...vless, name: "VLESS-Reality", network: "tcp", flow: "xtls-rprx-vision", "reality-opts": { "public-key": "key", "short-id": "0a1b" } },
+    ];
+    const outbounds: Array<Record<string, unknown>> = JSON.parse(await produceTarget({} as SubscriptionEnv, nodes, "sing-box-config")).outbounds;
+    const byTag = (tag: string) => outbounds.find((outbound) => outbound.tag === tag)!;
+    expect(byTag("VLESS-WS")).toMatchObject({ transport: { type: "ws", path: "/vless", headers: { Host: "cdn.example.com" } } });
+    expect(byTag("VLESS-gRPC")).toMatchObject({ transport: { type: "grpc", service_name: "svc" } });
+    for (const tag of ["VLESS-WS", "VLESS-gRPC", "VLESS-Reality"]) expect(byTag(tag)).not.toHaveProperty("network");
+    expect(byTag("VLESS-Reality")).not.toHaveProperty("transport");
+  });
+
+  it("skips nodes sing-box 1.14 cannot carry: unknown transports, pinned certificates and WireGuard outbounds", async () => {
+    const nodes = [
+      { name: "KEEP", type: "ss", server: "192.0.2.10", port: 8388, cipher: "aes-128-gcm", password: "test" },
+      { ...vless, name: "VLESS-H2", network: "h2" },
+      { name: "HY2-PINNED", type: "hysteria2", server: "192.0.2.16", port: 2087, password: "test", fingerprint: "ab".repeat(32) },
+      { name: "WG", type: "wireguard", server: "192.0.2.20", port: 51820, "private-key": "key", "public-key": "peer", ip: "172.16.0.2" },
+    ];
+    expect(countTargetCompatibleNodes(nodes, "sing-box-config")).toBe(1);
+    const tags = JSON.parse(await produceTarget({} as SubscriptionEnv, nodes, "sing-box-config")).outbounds.map((outbound: { tag: string }) => outbound.tag);
+    expect(tags).toContain("KEEP");
+    for (const tag of ["VLESS-H2", "HY2-PINNED", "WG"]) expect(tags).not.toContain(tag);
+  });
+
+  it("reads Hysteria bandwidth written with a unit", async () => {
+    const nodes = [{ name: "HY1", type: "hysteria", server: "192.0.2.17", port: 443, auth_str: "test", up: "30 Mbps", down: "100 Mbps" }];
+    const outbound = JSON.parse(await produceTarget({} as SubscriptionEnv, nodes, "sing-box-config")).outbounds.find((item: { tag: string }) => item.tag === "HY1");
+    expect(outbound).toMatchObject({ up_mbps: 30, down_mbps: 100 });
+  });
+
+  it("sniffs before routing and keeps the direct allowlist and app rules of the shared policy", async () => {
+    const nodes = [{ name: "US-01", type: "ss", server: "us.example.com", port: 8388, cipher: "aes-128-gcm", password: "test" }];
+    const rules: Array<Record<string, unknown>> = JSON.parse(await produceTarget({} as SubscriptionEnv, nodes, "sing-box-config")).route.rules;
+    expect(rules[0]).toEqual({ action: "sniff" });
+    const position = (match: (rule: Record<string, unknown>) => boolean) => rules.findIndex(match);
+    const alipay = position((rule) => (rule.domain_suffix as string[] | undefined)?.includes("alipay.com") ?? false);
+    const icbcNet = position((rule) => (rule.ip_cidr as string[] | undefined)?.includes("117.131.49.0/24") ?? false);
+    const chinaDomains = position((rule) => (rule.rule_set as string[] | undefined)?.includes("china-domains") ?? false);
+    expect(rules[alipay]).toMatchObject({ action: "route", outbound: "DIRECT" });
+    expect(rules[icbcNet]).toMatchObject({ action: "route", outbound: "DIRECT" });
+    expect(alipay).toBeLessThan(chinaDomains);
+    expect(rules).toContainEqual({ process_path_regex: ["(?i)(^|[/\\\\])claude(\\.exe)?$"], action: "route", outbound: "CLAUDE" });
+    expect(rules).toContainEqual({ process_path_regex: ["(?i)(^|[/\\\\])codex(\\.exe)?$"], action: "route", outbound: "AI" });
+  });
+
+  it("sniffs in the node resource through a route action instead of the removed inbound field", async () => {
+    const nodes = [{ name: "US-01", type: "ss", server: "us.example.com", port: 8388, cipher: "aes-128-gcm", password: "test" }];
+    const config = JSON.parse(await produceTarget({} as SubscriptionEnv, nodes, "sing-box"));
+    expect(config.inbounds[0]).not.toHaveProperty("sniff");
+    expect(config.route.rules[0]).toEqual({ action: "sniff" });
+  });
+
   it("builds from converted nodes without colliding with its own selectors", async () => {
     const nodes = [{ name: "US-01", type: "ss", server: "us.example.com", port: 8388, cipher: "aes-128-gcm", password: "test" }];
     const output = JSON.parse(await produceTarget({} as SubscriptionEnv, nodes, "sing-box-config"));

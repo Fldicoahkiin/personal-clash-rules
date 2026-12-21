@@ -23,13 +23,6 @@ export function numberOrUndefined(value: unknown) {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-export function parseWireGuardReserved(value: unknown) {
-  if (Array.isArray(value)) return value.map(Number).filter(Number.isFinite);
-  if (typeof value !== "string" || !value.trim()) return undefined;
-  const list = value.split(",").map((item) => Number(item.trim())).filter(Number.isFinite);
-  return list.length > 0 ? list : undefined;
-}
-
 export function base64Utf8(input: string) {
   const bytes = new TextEncoder().encode(input);
   let binary = "";
