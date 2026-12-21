@@ -180,7 +180,7 @@ export function subscriptionErrorText(error: unknown, backend = ""): string {
     source_unreachable: "订阅源没有响应",
     source_failed: "订阅源返回错误",
     source_redirect_limit: "订阅源重定向次数过多",
-    source_response_too_large: "订阅源内容超过 1 MiB",
+    source_response_too_large: "订阅源内容太大：原文超过 1 MiB，或展开后超过上限",
     too_many_sources: "订阅来源数量过多",
     request_too_large: "输入内容超过 16 KiB",
     rate_limited: "请求太频繁，请稍后重试",
