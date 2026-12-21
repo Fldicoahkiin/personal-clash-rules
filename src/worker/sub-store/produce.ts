@@ -13,7 +13,7 @@ import { createSurfboardProfile, createSurgeProfile } from "../surge-profile";
 import { isMihomoConfigTarget, type OutputTarget, type SubscriptionEnv } from "../types";
 import { base64Utf8 } from "./codec";
 import { renderSingBoxJson, renderSingBoxNodeResource, singBoxCanRepresent } from "./produce-sing-box";
-import { egernCanRepresent, renderEgernYaml, renderLoonProxies, renderQxProxies, renderSurfboardProxies, renderSurgeProxies, surgeFamilyCanRepresent } from "./produce-text";
+import { egernCanRepresent, qxCanRepresent, renderEgernYaml, renderLoonProxies, renderQxProxies, renderSurfboardProxies, renderSurgeProxies, surgeFamilyCanRepresent } from "./produce-text";
 import { renderProxyUris } from "./produce-uri";
 import type { ProxyNode } from "./types";
 
@@ -26,7 +26,7 @@ function isTargetCompatible(proxy: ProxyNode, target: OutputTarget): boolean {
   if (["surge", "surge-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "tuic", "anytls", "snell"].includes(proxy.type) && surgeFamilyCanRepresent(proxy, "surge");
   if (["surfboard", "surfboard-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "tuic", "anytls"].includes(proxy.type) && surgeFamilyCanRepresent(proxy, "surfboard");
   if (["loon", "loon-config"].includes(target)) return ["ss", "ssr", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "anytls"].includes(proxy.type);
-  if (target === "quantumult-x") return ["ss", "ssr", "vmess", "vless", "trojan", "http", "socks5", "anytls"].includes(proxy.type);
+  if (target === "quantumult-x") return ["ss", "ssr", "vmess", "vless", "trojan", "http", "socks5", "anytls", "hysteria2"].includes(proxy.type) && qxCanRepresent(proxy);
   if (["egern", "egern-config"].includes(target)) return ["ss", "vmess", "vless", "trojan", "http", "socks5", "hysteria2", "tuic", "anytls", "wireguard"].includes(proxy.type) && egernCanRepresent(proxy);
   return false;
 }

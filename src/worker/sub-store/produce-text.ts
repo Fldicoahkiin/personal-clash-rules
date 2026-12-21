@@ -167,35 +167,50 @@ function toLoonProxyLine(proxy: ProxyNode) {
   return undefined;
 }
 
+// Quantumult X has no skip flag: a TLS node states tls-verification, which a certificate pin also needs.
 function toQxProxyLine(proxy: ProxyNode) {
-  const entries = commonTextOptions(proxy);
-  entries.push(["tag", sanitizeQxTag(proxy.name)]);
+  const entries = commonTextOptions(proxy).filter(([key]) => key !== "skip-cert-verify");
+  const reality = Boolean((proxy["reality-opts"] as Record<string, unknown> | undefined)?.["public-key"]);
+  const verification: Array<[string, unknown]> = reality ? [] : [["tls-verification", !proxy["skip-cert-verify"]], ["tls-cert-sha256", certFingerprint(proxy)]];
+  const tag: [string, unknown] = ["tag", sanitizeQxTag(proxy.name)];
 
   if (proxy.type === "ss") {
     entries.unshift(["method", proxy.cipher || "none"], ["password", proxy.password]);
     appendQxObfs(entries, proxy);
-    return joinTextProxy(`shadowsocks=${proxy.server}:${proxy.port}`, entries);
+    return joinTextProxy(`shadowsocks=${proxy.server}:${proxy.port}`, [...entries, tag]);
   }
   if (proxy.type === "ssr") {
     entries.unshift(["method", proxy.cipher || "aes-256-cfb"], ["password", proxy.password], ["ssr-protocol", proxy.protocol || "origin"], ["obfs", proxy.obfs || "plain"]);
-    return joinTextProxy(`shadowsocks=${proxy.server}:${proxy.port}`, entries);
+    return joinTextProxy(`shadowsocks=${proxy.server}:${proxy.port}`, [...entries, tag]);
   }
   if (proxy.type === "vmess" || proxy.type === "vless") {
-    entries.unshift(["method", proxy.type === "vmess" ? proxy.cipher || "auto" : "none"], ["password", proxy.uuid], ["over-tls", proxy.tls], ["tls-host", proxy.servername], ["flow", proxy.flow]);
+    entries.unshift(["method", proxy.type === "vmess" ? proxy.cipher || "auto" : "none"], ["password", proxy.uuid]);
     appendQxTransport(entries, proxy);
+    if (proxy.type === "vless") entries.push(["vless-flow", proxy.flow]);
     appendQxRealityOptions(entries, proxy);
-    return joinTextProxy(`${proxy.type}=${proxy.server}:${proxy.port}`, entries);
+    return joinTextProxy(`${proxy.type}=${proxy.server}:${proxy.port}`, [...entries, ...(proxy.tls ? verification : []), tag]);
   }
   if (proxy.type === "trojan" || proxy.type === "anytls") {
     entries.unshift(["password", proxy.password], ["over-tls", true], ["tls-host", proxy.sni || proxy.servername]);
     appendQxRealityOptions(entries, proxy);
-    return joinTextProxy(`${proxy.type}=${proxy.server}:${proxy.port}`, entries);
+    return joinTextProxy(`${proxy.type}=${proxy.server}:${proxy.port}`, [...entries, ...verification, tag]);
   }
   if (proxy.type === "http" || proxy.type === "socks5") {
     entries.unshift(["username", proxy.username], ["password", proxy.password], ["over-tls", proxy.tls]);
-    return joinTextProxy(`${proxy.type === "socks5" ? "socks5" : "http"}=${proxy.server}:${proxy.port}`, entries);
+    return joinTextProxy(`${proxy.type === "socks5" ? "socks5" : "http"}=${proxy.server}:${proxy.port}`, [...entries, ...(proxy.tls ? verification : []), tag]);
+  }
+  if (proxy.type === "hysteria2") {
+    entries.unshift(["password", proxy.password], ["tls-host", proxy.sni]);
+    if (proxy.obfs === "salamander") entries.push(["salamander-password", proxy["obfs-password"]]);
+    return joinTextProxy(`hysteria2=${proxy.server}:${proxy.port}`, [...entries, ...verification, tag]);
   }
   return undefined;
+}
+
+// Quantumult X carries VMess and VLESS over plain TCP, TLS or WebSocket.
+export function qxCanRepresent(proxy: ProxyNode): boolean {
+  if (proxy.type !== "vmess" && proxy.type !== "vless") return true;
+  return [undefined, "", "tcp", "ws"].includes(proxy.network as string | undefined);
 }
 
 // Egern keys each node by its protocol and keeps TLS for VMess and VLESS inside `transport`.
@@ -328,9 +343,12 @@ function appendQxObfs(entries: Array<[string, unknown]>, proxy: ProxyNode) {
 }
 
 function appendQxTransport(entries: Array<[string, unknown]>, proxy: ProxyNode) {
-  if (proxy.network !== "ws") return;
+  if (proxy.network !== "ws") {
+    if (proxy.tls) entries.push(["obfs", "over-tls"], ["obfs-host", proxy.servername]);
+    return;
+  }
   const wsOpts = proxy["ws-opts"] as { path?: unknown; headers?: Record<string, unknown> } | undefined;
-  entries.push(["obfs", proxy.tls ? "wss" : "ws"], ["obfs-uri", wsOpts?.path || "/"], ["obfs-host", wsHeaderHost(wsOpts)]);
+  entries.push(["obfs", proxy.tls ? "wss" : "ws"], ["obfs-uri", wsOpts?.path || "/"], ["obfs-host", wsHeaderHost(wsOpts) || proxy.servername]);
 }
 
 function joinTextProxy(base: string, entries: Array<[string, unknown]>) {
