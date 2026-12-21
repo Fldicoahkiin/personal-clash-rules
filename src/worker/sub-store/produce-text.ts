@@ -90,11 +90,13 @@ function surgeType(proxy: ProxyNode) {
 
 function toLoonProxyLine(proxy: ProxyNode) {
   const name = sanitizeTextProxyName(proxy.name);
-  const entries = commonTextOptions(proxy);
+  // Loon calls the UDP switch `udp` and pins the server certificate with tls-cert-sha256.
+  const entries = commonTextOptions(proxy).map(([key, value]): [string, unknown] => [key === "udp-relay" ? "udp" : key, value]);
+  entries.push(["tls-cert-sha256", certFingerprint(proxy)]);
 
   if (proxy.type === "ss") {
     appendPluginOptions(entries, proxy, "loon");
-    return joinTextProxy(`${name}=shadowsocks,${proxy.server},${proxy.port},${proxy.cipher || "none"},${quoteTextValue(proxy.password)}`, entries);
+    return joinTextProxy(`${name}=Shadowsocks,${proxy.server},${proxy.port},${proxy.cipher || "none"},${quoteTextValue(proxy.password)}`, entries);
   }
   if (proxy.type === "ssr") {
     return joinTextProxy(
@@ -106,20 +108,24 @@ function toLoonProxyLine(proxy: ProxyNode) {
     entries.unshift(["transport", proxy.network || "tcp"], ["over-tls", proxy.tls], ["sni", proxy.servername], ["flow", proxy.flow]);
     appendWsOptions(entries, proxy, "loon");
     appendRealityOptions(entries, proxy);
-    const method = proxy.type === "vmess" ? proxy.cipher || "auto" : "none";
-    return joinTextProxy(`${name}=${proxy.type},${proxy.server},${proxy.port},${method},${quoteTextValue(proxy.uuid)}`, entries);
+    const head = proxy.type === "vmess"
+      ? `${name}=VMess,${proxy.server},${proxy.port},${proxy.cipher || "auto"}`
+      : `${name}=VLESS,${proxy.server},${proxy.port}`;
+    return joinTextProxy(`${head},${quoteTextValue(proxy.uuid)}`, entries);
   }
   if (proxy.type === "trojan" || proxy.type === "anytls") {
     entries.unshift(["sni", proxy.sni || proxy.servername]);
     appendRealityOptions(entries, proxy);
-    return joinTextProxy(`${name}=${proxy.type},${proxy.server},${proxy.port},${quoteTextValue(proxy.password)}`, entries);
+    return joinTextProxy(`${name}=${proxy.type === "trojan" ? "Trojan" : "AnyTLS"},${proxy.server},${proxy.port},${quoteTextValue(proxy.password)}`, entries);
   }
   if (proxy.type === "http" || proxy.type === "socks5") {
-    entries.unshift(["username", proxy.username], ["password", proxy.password], ["over-tls", proxy.tls], ["sni", proxy.sni || proxy.servername]);
-    return joinTextProxy(`${name}=${proxy.type === "socks5" ? "socks5" : "http"},${proxy.server},${proxy.port}`, entries);
+    const type = proxy.type === "socks5" ? "socks5" : proxy.tls ? "https" : "http";
+    const credentials = proxy.username ? `,${formatTextOptionValue(proxy.username)},${quoteTextValue(proxy.password)}` : "";
+    entries.unshift(["over-tls", proxy.type === "socks5" ? proxy.tls : undefined], ["sni", proxy.sni || proxy.servername]);
+    return joinTextProxy(`${name}=${type},${proxy.server},${proxy.port}${credentials}`, entries);
   }
   if (proxy.type === "hysteria2") {
-    entries.unshift(["tls-name", proxy.sni], ["obfs", proxy.obfs], ["obfs-password", proxy["obfs-password"]]);
+    entries.unshift(["sni", proxy.sni], ["salamander-password", proxy.obfs === "salamander" ? proxy["obfs-password"] : undefined]);
     return joinTextProxy(`${name}=Hysteria2,${proxy.server},${proxy.port},${quoteTextValue(proxy.password)}`, entries);
   }
   return undefined;
@@ -307,6 +313,10 @@ function formatTextOptionValue(value: unknown) {
 
 function quoteTextValue(value: unknown) {
   return `"${String(value || "").replace(/"/g, '\\"')}"`;
+}
+
+function certFingerprint(proxy: ProxyNode) {
+  return typeof proxy.fingerprint === "string" && proxy.fingerprint ? proxy.fingerprint.replace(/:/g, "").toLowerCase() : undefined;
 }
 
 function sanitizeTextProxyName(name: string) {

@@ -48,6 +48,11 @@ function loonGroupLine(source: (typeof mihomoProxyGroups)[number], names: string
   return `${group.name} = ${group.type}, ${members.join(", ")}`;
 }
 
+// Loon matches every domain rule before resolving for IP rules, so these keep their order relative to the rule sets.
+function loonLocalRules(): string[] {
+  return mihomoRules.filter((rule) => /^(DOMAIN-SUFFIX|IP-CIDR|GEOIP),/u.test(rule));
+}
+
 function loonRemoteRules(updateIntervalSeconds: number): string[] {
   return mihomoRules.flatMap((rule) => {
     if (!rule.startsWith("RULE-SET,")) {
@@ -82,6 +87,7 @@ export function createLoonProfile(nodeResource: string, updateIntervalHours = 6)
     ...groups.map((group) => loonGroupLine(group, selectableNames, availableGroups)),
     "",
     "[Rule]",
+    ...loonLocalRules(),
     "FINAL,DEFAULT",
     "",
     "[Remote Rule]",

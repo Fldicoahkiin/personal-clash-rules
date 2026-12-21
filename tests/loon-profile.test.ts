@@ -52,7 +52,7 @@ describe("Loon node output", () => {
     expect(countTargetCompatibleNodes(nodes, "loon")).toBe(1);
     const output = await produceTarget({} as SubscriptionEnv, nodes, "loon");
     expect(output.split("\n")).toHaveLength(1);
-    expect(output).toContain("SS=shadowsocks");
+    expect(output).toContain("SS=Shadowsocks");
     await expect(produceTarget({} as SubscriptionEnv, nodes.slice(1), "loon")).rejects.toMatchObject({ code: "target_unsupported" });
   });
 });
@@ -62,5 +62,38 @@ describe("full client configurations", () => {
     const nodes = [{ name: "US-01", type: "ss", server: "ss.example.com", port: 8388, cipher: "aes-128-gcm", password: "test" }];
     await expect(produceTarget({} as SubscriptionEnv, nodes, target, "global")).rejects.toMatchObject({ code: "rule_preset_requires_mihomo" });
     await expect(produceTarget({} as SubscriptionEnv, nodes, target, "flacier")).resolves.toContain("US-01");
+  });
+});
+
+describe("Loon lines from converted nodes", () => {
+  const nodes = [
+    { name: "SS", type: "ss", server: "192.0.2.10", port: 8388, cipher: "aes-128-gcm", password: "pass", udp: true },
+    { name: "VLESS-REALITY", type: "vless", server: "192.0.2.13", port: 443, uuid: "00000000-0000-4000-8000-000000000002", tls: true, servername: "www.microsoft.com", flow: "xtls-rprx-vision", network: "tcp", udp: true, "reality-opts": { "public-key": "key", "short-id": "0a1b" } },
+    { name: "HY2", type: "hysteria2", server: "192.0.2.16", port: 2087, password: "pass", sni: "www.bing.com", fingerprint: "AB".repeat(32), obfs: "salamander", "obfs-password": "obfs" },
+    { name: "SOCKS", type: "socks5", server: "192.0.2.20", port: 1080, username: "user", password: "pass" },
+    { name: "HTTPS", type: "http", server: "192.0.2.21", port: 443, username: "user", password: "pass", tls: true },
+  ];
+  const lineOf = (output: string, name: string) => output.split("\n").find((line) => line.startsWith(`${name}=`))!;
+
+  it("writes the documented node syntax", async () => {
+    const output = await produceTarget({} as SubscriptionEnv, nodes, "loon");
+    expect(lineOf(output, "SS")).toMatch(/^SS=Shadowsocks,192\.0\.2\.10,8388,aes-128-gcm,"pass",/);
+    expect(lineOf(output, "VLESS-REALITY")).toMatch(/^VLESS-REALITY=VLESS,192\.0\.2\.13,443,"00000000-0000-4000-8000-000000000002",transport=tcp,/);
+    expect(lineOf(output, "HY2")).toMatch(/^HY2=Hysteria2,192\.0\.2\.16,2087,"pass",sni=www\.bing\.com,/);
+    expect(lineOf(output, "HY2")).toContain(`tls-cert-sha256=${"ab".repeat(32)}`);
+    expect(lineOf(output, "HY2")).toContain("salamander-password=obfs");
+    expect(lineOf(output, "SOCKS")).toMatch(/^SOCKS=socks5,192\.0\.2\.20,1080,user,"pass"/);
+    expect(lineOf(output, "HTTPS")).toMatch(/^HTTPS=https,192\.0\.2\.21,443,user,"pass"/);
+    expect(output).toContain("udp=true");
+    for (const legacy of ["udp-relay", "tls-name", "obfs-password", ",none,"]) expect(output).not.toContain(legacy);
+  });
+
+  it("keeps the shared allowlist, ICBC ranges and domestic IPs direct in local rules", async () => {
+    const output = await produceTarget({} as SubscriptionEnv, nodes, "loon-config");
+    const local = output.split("[Rule]\n")[1].split("\n\n")[0].split("\n");
+    expect(local).toContain("DOMAIN-SUFFIX,alipay.com,DIRECT");
+    expect(local).toContain("IP-CIDR,117.131.49.0/24,DIRECT,no-resolve");
+    expect(local).toContain("GEOIP,CN,DIRECT");
+    expect(local.at(-1)).toBe("FINAL,DEFAULT");
   });
 });
