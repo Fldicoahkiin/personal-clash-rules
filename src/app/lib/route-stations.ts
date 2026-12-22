@@ -15,6 +15,8 @@ export interface StationRule {
 /** The rule a URL test stopped at, by its 1-based position. */
 export interface StationMatch {
   position: number;
+  /** The rule text that matched, as written in the list. */
+  rule: string;
   uncertain: boolean;
 }
 

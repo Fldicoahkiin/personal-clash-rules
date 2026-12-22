@@ -11,12 +11,10 @@ import { RouteTester } from "./components/RouteTester";
 import { SubscriptionImport } from "./components/SubscriptionImport";
 import { SiteVersion } from "./components/BuildDetails";
 import type { BuildInfo } from "../config/build-info";
+import { sampleHosts } from "./lib/sample-hosts";
 import type { StationMatch } from "./lib/route-stations";
 
 declare const __BUILD_INFO__: BuildInfo;
-
-// Inputs to try, not claims about routing: the result always comes from the loaded rules.
-const tryHosts = ["claude.ai", "chatgpt.com", "www.bilibili.com", "swcdn.apple.com"];
 
 export function App() {
   const [ruleSelection, setRuleSelection] = useState<RuleSelection>({ preset: "flacier", url: "" });
@@ -59,7 +57,7 @@ export function App() {
               </form>
               <div className="hero-try">
                 <span>试试</span>
-                {tryHosts.map(host => <button type="button" key={host} onClick={() => testFromHero(host)}>{host}</button>)}
+                {sampleHosts.map(host => <button type="button" key={host} onClick={() => testFromHero(host)}>{host}</button>)}
               </div>
               <a className="button button-primary hero-convert" href="#subscription">开始转换订阅</a>
             </div>

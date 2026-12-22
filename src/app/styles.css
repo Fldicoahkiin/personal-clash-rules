@@ -3291,6 +3291,12 @@ details[open] > summary::before {
   font-size: 0.8rem;
 }
 
+.overview-note code {
+  color: var(--ink);
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
 /* Route badges: how a section or rule leaves, in words, never by colour alone. */
 .badge {
   display: inline-block;

@@ -12,14 +12,11 @@ import { createRouteSteps } from "../lib/route-steps";
 import { exitPath } from "../lib/policy-groups";
 import { plainName, routeSections, sectionAt } from "../lib/route-sections";
 import { useRuleManifest } from "../lib/rule-files";
+import { sampleHosts } from "../lib/sample-hosts";
 import { stationAt, type StationMatch } from "../lib/route-stations";
 import { ruleTemplates, type RuleTemplateId, type RuleSelection } from "../../config/rule-templates";
 import type { RulePreview } from "../../config/rule-preview";
 import styles from "./RouteTester.module.css";
-
-const sampleUrl = "https://api.openai.com/v1/models";
-// Inputs to try, not claims about routing: the result always comes from the loaded rules.
-const sampleHosts = ["api.openai.com", "swcdn.apple.com", "www.bilibili.com", "github.com"];
 
 export function RouteTester({ selection, request = null, onMatch, onShowStation }: {
   selection?: RuleSelection;
@@ -85,7 +82,7 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
   }, [request]);
 
   useEffect(() => {
-    onMatch?.(station ? { position, uncertain: Boolean(result?.uncertain) } : null);
+    onMatch?.(station && result ? { position, rule: result.rule, uncertain: Boolean(result.uncertain) } : null);
   }, [station, position, result?.uncertain, resultVersion]);
 
   useEffect(() => {
@@ -152,7 +149,7 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
               type="text"
               value={input}
               onChange={(event) => update({ input: event.target.value, result: null })}
-              placeholder={sampleUrl}
+              placeholder="输入网址，看它走哪条规则"
               spellCheck="false"
               autoComplete="off"
               aria-keyshortcuts="/"

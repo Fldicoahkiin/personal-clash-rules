@@ -73,7 +73,7 @@ export function RouteOverview({ match, pending, rootRef, onOpenSection }: {
   // Once a test arrives, the row and the note answer for the rule that matched instead of the whole section.
   const answer = match && walk?.arrived && !match.uncertain ? matchedExit(match.position) : null;
   const note = hovered !== null ? `${routeSections[hovered].name}：${routeSections[hovered].note}`
-    : answer ? `第 ${match!.position} 条命中，${answer.mode === "直连" ? "直连" : "走代理"}${answer.group ? `，归「${answer.group}」这一组` : ""}。`
+    : answer ? <>命中第 {match!.position} 条 <code>{match!.rule}</code>，{answer.mode === "直连" ? "直连" : "走代理"}{answer.group ? `，归「${answer.group}」这一组` : ""}。</>
     : match?.uncertain && walk?.arrived ? `前面都没对上，第 ${match.position} 条要看目标 IP：在国内就直连，否则走代理。`
     : idleNote;
 
