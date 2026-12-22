@@ -3340,7 +3340,8 @@ details[open] > summary::before {
   color: var(--faint);
 }
 
-@media (max-width: 1040px) {
+/* Below this width the panel beside the copy is narrower than its longest exit. */
+@media (max-width: 1150px) {
   .hero-inner {
     grid-template-columns: 1fr;
     gap: 48px;
