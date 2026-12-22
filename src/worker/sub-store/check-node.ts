@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 import { ApiError } from "../api-error";
 import { commaList } from "./codec";
 import type { ProxyNode } from "./types";
@@ -116,7 +118,11 @@ function rewritten(node: ProxyNode): ProxyNode {
   return result;
 }
 
+// Several clients write the address into a line of its own, where a wildcard, comma or prefix would mean something else.
+const hostname = /^[\p{L}\p{M}\p{N}._-]+$/u;
+
 function loadable(node: ProxyNode): ProxyNode | undefined {
+  if (node.server !== undefined && !isIP(String(node.server)) && !hostname.test(String(node.server))) return undefined;
   if (requiredFields[node.type]?.some((field) => node[field] === undefined || node[field] === null)) return undefined;
   if (Object.entries(node).some(([key, value]) => key.endsWith("-opts") && value !== null && (typeof value !== "object" || Array.isArray(value)))) return undefined;
   if (node.type === "hysteria2" && (node.ports ? !/^[\d\s,/-]+$/u.test(String(node.ports)) : !node.port)) return undefined;

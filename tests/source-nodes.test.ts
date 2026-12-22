@@ -274,3 +274,16 @@ describe("node names", () => {
     await expect((await converter.create("json")).json()).resolves.toMatchObject({ profileName: "机".repeat(63) });
   });
 });
+
+describe("node addresses", () => {
+  it.each(["*", "*.example.com", "RULE-SET:https://list.example/x.list", "node.example,443,skip-cert-verify=true"])("leaves out a node whose address is %s", async (server) => {
+    const { nodeStats, text } = await convertSource(yaml(node("香港 01"), node("香港 02", { server })), "surge-config");
+    expect(nodeStats).toMatchObject({ output: 1, skipped: 1 });
+    expect(text).toContain("[Host]\nnode.example = server:223.5.5.5\n*.localhost = server:system\n");
+  });
+
+  it.each(["节点.example.com", "my_node.example.com", "192.0.2.10", "2001:db8::1"])("keeps a node at %s", async (server) => {
+    const { nodes } = await convertNodes(yaml(node("香港 01", { server })));
+    expect(nodes[0].server).toBe(server);
+  });
+});
