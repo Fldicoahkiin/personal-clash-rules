@@ -196,8 +196,8 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
 
         {flacier && result && station && shownResult ? (
           <SectionTrace result={shownResult} position={position} key={resultVersion} />
-        ) : (
-        <div className="route-result" aria-live="polite" data-filled={result ? "" : undefined} key={resultVersion}>
+        ) : result ? (
+        <div className="route-result" aria-live="polite" data-filled="" key={resultVersion}>
           <span className="route-line" aria-hidden="true" />
           <ol className="route-steps" aria-label="规则处理过程">
             {steps.map((step) => {
@@ -273,7 +273,7 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
             })}
           </ol>
         </div>
-        )}
+        ) : null}
 
         {station && onShowStation ? (
           <button type="button" className={styles.showStation} onClick={() => onShowStation(position)}>

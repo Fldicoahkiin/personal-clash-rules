@@ -43,7 +43,7 @@ export function App() {
           <AsciiField targetRef={rootRef} clearSelector=".hero-copy h1, .hero-copy p, .hero-try" pulse={heroTest} />
           <div className="hero-inner page-width">
             <div className="hero-copy">
-              <h1 id="hero-title">把机场订阅转成分好流的配置</h1>
+              <h1 id="hero-title">把机场订阅转成<wbr />分好流的配置</h1>
               <p>粘贴机场的订阅链接，生成 Clash Party、Shadowrocket 等客户端能直接导入的配置。国内网站直连，其余走代理；规则里没有的网站也走代理，不会悄悄直连。</p>
               <form className="hero-test" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); testFromHero(heroInput); }}>
                 <span className="hero-prompt" aria-hidden="true">&gt;</span>

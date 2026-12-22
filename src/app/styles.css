@@ -2330,14 +2330,6 @@ details[open] > summary::before {
   transform: translate(2px, -2px);
 }
 
-.route-result:not([data-filled]) .route-steps li {
-  grid-template-rows: minmax(84px, auto) 54px;
-}
-
-.route-result:not([data-filled]) .route-value {
-  color: var(--faint);
-}
-
 .route-result[data-filled] .route-step-copy {
   animation: rise-in var(--enter) var(--ease-out) backwards;
 }
@@ -2753,7 +2745,8 @@ details[open] > summary::before {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .subscription-settings-grid {
+  .subscription-settings-grid,
+  .subscription-workspace > .subscription-settings-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -2932,6 +2925,7 @@ details[open] > summary::before {
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.06;
+  word-break: keep-all;
 }
 
 .hero-copy p {
@@ -3278,6 +3272,11 @@ details[open] > summary::before {
   font-weight: 650;
 }
 
+.overview-tree > li[data-state="hit"] .overview-exit[data-direct] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
 .overview-tree > li[data-state="passed"] .overview-name,
 .overview-tree > li[data-state="passed"] .overview-exit {
   color: var(--faint);
@@ -3302,6 +3301,10 @@ details[open] > summary::before {
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
+}
+
+.route-map-stop-button > .badge {
+  justify-self: start;
 }
 
 .badge + .badge {
@@ -3369,9 +3372,16 @@ details[open] > summary::before {
     padding-block: 4px;
   }
 
-  .overview-modes .badge + .badge,
   .overview-leader {
     display: none;
+  }
+
+  .overview-modes {
+    white-space: normal;
+  }
+
+  .overview-modes .badge + .badge {
+    margin: 4px 0 0;
   }
 
   .overview-name {

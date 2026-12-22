@@ -6,14 +6,12 @@ import { RouteTester } from "../src/app/components/RouteTester";
 import { createRouteSteps } from "../src/app/lib/route-steps";
 
 describe("createRouteSteps", () => {
-  it("renders a plain processing line with user-facing labels", () => {
+  it("shows no result until a test has run", () => {
     const html = renderToStaticMarkup(createElement(RouteTester));
 
     expect(html).toContain(">规则测试<");
-    expect(html).toContain('class="route-line"');
-    expect(html).toContain('class="route-step-body"');
-    expect(html).toContain(">命中规则<");
-    expect(html).toContain(">处理结果<");
+    expect(html).not.toContain(">命中规则<");
+    expect(html).not.toContain(">处理结果<");
   });
 
   it("keeps every test input inside the form so Enter submits from any field", () => {

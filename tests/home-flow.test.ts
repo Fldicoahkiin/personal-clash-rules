@@ -51,16 +51,14 @@ describe("home page", () => {
   });
 
   it("prefills the product name as an editable value", () => {
-    expect(page).toContain('<h1 id="hero-title">把机场订阅转成分好流的配置</h1>');
+    expect(page).toContain('<h1 id="hero-title">把机场订阅转成<wbr/>分好流的配置</h1>');
     expect(page).toContain('<h2 id="subscription-title">订阅转换</h2>');
     expect(page).toMatch(/<input[^>]*value="Flacierの分流规则"/u);
     expect(page).not.toContain('placeholder="留空时使用');
     expect(readFileSync(new URL("../index.html", import.meta.url), "utf8")).toContain("<title>Flacierの订阅转换</title>");
   });
 
-  it("draws the route tester as a plain line and keeps the name below the source", () => {
-    expect(page).toContain('class="route-line"');
-    expect(page).not.toMatch(/railway|signal/iu);
+  it("keeps the output name below the source", () => {
     expect(positionOf("subscription-source")).toBeLessThan(positionOf("subscription-name"));
   });
 
