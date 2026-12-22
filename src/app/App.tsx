@@ -27,6 +27,8 @@ export function App() {
 
   function testFromHero(host: string) {
     if (!host.trim()) return;
+    // The on-screen keyboard would cover the answer.
+    if (window.matchMedia("(pointer: coarse)").matches && document.activeElement instanceof HTMLElement) document.activeElement.blur();
     const id = Date.now();
     setHeroInput(host);
     setTestRequest({ host: host.trim(), id });

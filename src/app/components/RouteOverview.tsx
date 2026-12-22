@@ -18,13 +18,19 @@ export function RouteOverview({ match, pending, rootRef, onOpenSection }: {
   const [walk, setWalk] = useState<{ step: number; arrived: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const treeRef = useRef<HTMLOListElement>(null);
+  const noteRef = useRef<HTMLParagraphElement>(null);
+  const awaited = useRef(false);
   const target = match ? routeSections.indexOf(sectionAt(match.position)!) : -1;
 
   useEffect(() => {
     if (pending === null) return;
     setBusy(true);
+    awaited.current = true;
     // A failed rule load never produces a match; stop waiting rather than blink forever.
-    const timer = window.setTimeout(() => setBusy(false), 15000);
+    const timer = window.setTimeout(() => {
+      setBusy(false);
+      awaited.current = false;
+    }, 15000);
     return () => window.clearTimeout(timer);
   }, [pending]);
 
@@ -49,6 +55,13 @@ export function RouteOverview({ match, pending, rootRef, onOpenSection }: {
     }, stepMs);
     return () => window.clearInterval(timer);
   }, [match, target]);
+
+  // Where the panel sits below the form, a test sent from the form brings its answer into view.
+  useEffect(() => {
+    if (!walk?.arrived || !awaited.current) return;
+    awaited.current = false;
+    noteRef.current?.scrollIntoView({ block: "nearest" });
+  }, [walk]);
 
   // The packet and the coloured trunk follow the row centres, which depend on wrapping.
   const [trunk, setTrunk] = useState<{ top: number; bottom: number; centers: number[] }>({ top: 0, bottom: 0, centers: [] });
@@ -133,7 +146,7 @@ export function RouteOverview({ match, pending, rootRef, onOpenSection }: {
           })}
         </ol>
       </div>
-      <p className="overview-note" aria-live="polite">{note}</p>
+      <p className="overview-note" aria-live="polite" ref={noteRef}>{note}</p>
     </div>
   );
 }

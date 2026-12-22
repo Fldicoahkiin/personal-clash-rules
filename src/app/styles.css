@@ -3284,6 +3284,7 @@ details[open] > summary::before {
 
 .overview-note {
   min-height: 3.2em;
+  scroll-margin-bottom: 16px;
   margin: 0;
   padding: 10px 20px 14px;
   border-top: 1px solid var(--line);
