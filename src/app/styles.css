@@ -3384,6 +3384,11 @@ details[open] > summary::before {
     display: none;
   }
 
+  /* The answer wraps to two lines here; keep the room so the page below stays put. */
+  .overview-note {
+    min-height: calc(2lh + 27px);
+  }
+
   .overview-modes {
     white-space: normal;
   }

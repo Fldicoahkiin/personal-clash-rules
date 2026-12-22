@@ -122,7 +122,8 @@ export function RouteOverview({ match, pending, rootRef, onOpenSection }: {
           {routeSections.map((section, index) => {
             const state = walk?.arrived && index === target ? "hit" : walk && index < walk.step ? "passed" : undefined;
             const hit = state === "hit" ? answer : null;
-            const exit = hit ? hit.group : sectionExit(section);
+            const undecided = state === "hit" && match!.uncertain;
+            const exit = undecided ? "看目标 IP" : hit ? hit.group : sectionExit(section);
             return (
               <li
                 key={section.id}
@@ -140,7 +141,7 @@ export function RouteOverview({ match, pending, rootRef, onOpenSection }: {
                 <span className="overview-leader" aria-hidden="true" data-direct={!exit || undefined}>
                   <span>{state === "hit" ? "=".repeat(120) : (exit ? "- " : ". ").repeat(60)}</span>
                 </span>
-                <span className="overview-exit" data-direct={hit?.mode === "直连" || undefined}>{exit}</span>
+                <span className="overview-exit" data-direct={undecided || hit?.mode === "直连" || undefined}>{exit}</span>
               </li>
             );
           })}
