@@ -1,6 +1,6 @@
 import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
 
-import { routeSections, sectionAt, sectionExit } from "../lib/route-sections";
+import { matchedExit, routeSections, sectionAt, sectionExit } from "../lib/route-sections";
 import type { StationMatch } from "../lib/route-stations";
 
 const stepMs = 70;
@@ -70,7 +70,12 @@ export function RouteOverview({ match, pending, rootRef, onOpenSection }: {
   }, [rootRef]);
 
   const packetAt = walk ? trunk.centers[walk.step] : undefined;
-  const note = hovered === null ? idleNote : `${routeSections[hovered].name}：${routeSections[hovered].note}`;
+  // Once a test arrives, the row and the note answer for the rule that matched instead of the whole section.
+  const answer = match && walk?.arrived && !match.uncertain ? matchedExit(match.position) : null;
+  const note = hovered !== null ? `${routeSections[hovered].name}：${routeSections[hovered].note}`
+    : answer ? `第 ${match!.position} 条命中，${answer.mode === "直连" ? "直连" : "走代理"}${answer.group ? `，归「${answer.group}」这一组` : ""}。`
+    : match?.uncertain && walk?.arrived ? `前面都没对上，第 ${match.position} 条要看目标 IP：在国内就直连，否则走代理。`
+    : idleNote;
 
   return (
     <div className="overview" aria-labelledby="overview-title">
@@ -103,7 +108,8 @@ export function RouteOverview({ match, pending, rootRef, onOpenSection }: {
           />
           {routeSections.map((section, index) => {
             const state = walk?.arrived && index === target ? "hit" : walk && index < walk.step ? "passed" : undefined;
-            const exit = sectionExit(section);
+            const hit = state === "hit" ? answer : null;
+            const exit = hit ? hit.group : sectionExit(section);
             return (
               <li
                 key={section.id}
@@ -112,7 +118,7 @@ export function RouteOverview({ match, pending, rootRef, onOpenSection }: {
                 onPointerEnter={() => setHovered(index)}
               >
                 <span className="overview-modes">
-                  {section.modes.map(mode => <span key={mode} className="badge" data-mode={mode}>{mode}</span>)}
+                  {(hit ? [hit.mode] : section.modes).map(mode => <span key={mode} className="badge" data-mode={mode}>{mode}</span>)}
                 </span>
                 <button type="button" className="overview-name" onClick={() => onOpenSection(section.first)} onFocus={() => setHovered(index)}>
                   {section.name}
@@ -121,13 +127,13 @@ export function RouteOverview({ match, pending, rootRef, onOpenSection }: {
                 <span className="overview-leader" aria-hidden="true" data-direct={!exit || undefined}>
                   <span>{state === "hit" ? "=".repeat(120) : (exit ? "- " : ". ").repeat(60)}</span>
                 </span>
-                <span className="overview-exit">{exit}</span>
+                <span className="overview-exit" data-direct={hit?.mode === "直连" || undefined}>{exit}</span>
               </li>
             );
           })}
         </ol>
       </div>
-      <p className="overview-note">{note}</p>
+      <p className="overview-note" aria-live="polite">{note}</p>
     </div>
   );
 }

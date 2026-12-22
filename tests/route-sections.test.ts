@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { mihomoProfileRules } from "../src/config/mihomo-policy";
-import { routeSections, sectionAt, sectionExit } from "../src/app/lib/route-sections";
+import { matchedExit, routeSections, sectionAt, sectionExit } from "../src/app/lib/route-sections";
 
 describe("route sections", () => {
   it("cover every rule once, in order, without gaps", () => {
@@ -25,6 +25,22 @@ describe("route sections", () => {
     expect(byId.ai.modes).toEqual(["代理"]);
     expect(sectionExit(byId.ai)).toBe("Claude、AI");
     expect(sectionExit(byId["anthropic-ip"])).toBe("Claude");
-    expect(sectionExit(byId.rest)).toBe("未匹配流量、自动选择");
+    // The automatic group only takes UDP, so a web request that matches nothing never leaves through it.
+    expect(sectionExit(byId.rest)).toBe("未匹配流量");
+  });
+});
+
+describe("matchedExit", () => {
+  const positionOf = (rule: string) => mihomoProfileRules.findIndex(item => item.startsWith(rule)) + 1;
+
+  it("answers for the matched rule, not for the section around it", () => {
+    const bilibili = positionOf("RULE-SET,bilibili,");
+    expect(sectionAt(bilibili)!.modes).toEqual(["直连", "代理"]);
+    expect(matchedExit(bilibili)).toEqual({ mode: "直连", group: "哔哩哔哩" });
+    expect(matchedExit(positionOf("RULE-SET,steam-download,"))).toEqual({ mode: "代理", group: "Steam 下载" });
+  });
+
+  it("names no group for rules that always go direct", () => {
+    expect(matchedExit(positionOf("RULE-SET,china-domains,"))).toEqual({ mode: "直连", group: "" });
   });
 });

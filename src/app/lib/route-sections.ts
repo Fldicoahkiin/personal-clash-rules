@@ -41,6 +41,11 @@ export function plainName(name: string): string {
   return name.replace(/^[^\p{L}\p{N}]+/u, "").trim();
 }
 
+/** Rules limited to UDP decide nothing about a web request. */
+function isUdpOnly(rule: string): boolean {
+  return rule.startsWith("NETWORK,UDP,") || rule.includes("(NETWORK,UDP)");
+}
+
 const starts = sectionAnchors.map(section => {
   const index = mihomoProfileRules.findIndex(rule => rule.startsWith(section.anchor));
   if (index < 0) throw new Error(`Route section ${section.id} has no rule starting with ${section.anchor}`);
@@ -50,16 +55,23 @@ const starts = sectionAnchors.map(section => {
 export const routeSections: RouteSection[] = sectionAnchors.map((section, i) => {
   const first = starts[i];
   const last = i + 1 < starts.length ? starts[i + 1] - 1 : mihomoProfileRules.length;
-  const policies = mihomoProfileRules.slice(first - 1, last).map(policyOf).filter(policy => policy !== "REJECT");
+  const rules = mihomoProfileRules.slice(first - 1, last);
+  const udpOnly = rules.every(isUdpOnly);
+  const policies = rules.filter(rule => udpOnly || !isUdpOnly(rule)).map(policyOf).filter(policy => policy !== "REJECT");
   const paths = policies.map(policy => ({ policy, direct: exitPath(policy).direct }));
   const modes = (["直连", "代理"] as const).filter(mode => paths.some(path => path.direct === (mode === "直连")));
   const exits = [...new Set(paths.filter(path => !path.direct && path.policy !== "DIRECT").map(path => plainName(policyDisplayName(path.policy))))];
-  const udpOnly = mihomoProfileRules.slice(first - 1, last).every(rule => rule.includes("(NETWORK,UDP)"));
   return { id: section.id, name: section.name, note: section.note, first, last, modes, exits, udpOnly };
 });
 
 export function sectionAt(position: number): RouteSection | undefined {
   return routeSections.find(section => section.first <= position && position <= section.last);
+}
+
+/** How the rule at a 1-based position sends its traffic; the group is empty for rules that always go direct. */
+export function matchedExit(position: number): { mode: "直连" | "代理"; group: string } {
+  const policy = policyOf(mihomoProfileRules[position - 1]);
+  return { mode: exitPath(policy).direct ? "直连" : "代理", group: policy === "DIRECT" ? "" : plainName(policyDisplayName(policy)) };
 }
 
 /** Where a section sends proxied traffic, short enough for one line. */
