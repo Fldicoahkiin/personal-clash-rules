@@ -26,11 +26,11 @@ export function RouteOverview({ match, pending, rootRef, onOpenSection }: {
     if (pending === null) return;
     setBusy(true);
     awaited.current = true;
-    // A failed rule load never produces a match; stop waiting rather than blink forever.
+    // A failed rule load never produces a match; stop waiting when the tester gives up on loading (60s).
     const timer = window.setTimeout(() => {
       setBusy(false);
       awaited.current = false;
-    }, 15000);
+    }, 60000);
     return () => window.clearTimeout(timer);
   }, [pending]);
 
