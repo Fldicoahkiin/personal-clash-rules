@@ -786,7 +786,7 @@ export async function routeSubscriptionRequest(
       if (preset === "global" || preset === "direct") throw new ApiError(400, "invalid_rule_preset", "Select a supported rule template");
       const customUrl = preset === "custom" && typeof body.ruleTemplateUrl === "string" ? parseRemoteSubscriptionUrl(body.ruleTemplateUrl).href : "";
       if (preset === "custom" && !customUrl) throw new ApiError(400, "invalid_rule_template", "Remote template URL is required");
-      return json(await createRulePreview(preset, customUrl, env.ASSETS));
+      return json(await createRulePreview(preset, customUrl, env.ASSETS, body.domainShards === true));
     }
     if (url.pathname === "/api/subscriptions") {
       return await createSubscription(request, url, env);

@@ -11,7 +11,7 @@ import {
 import { createRouteSteps } from "../lib/route-steps";
 import { exitPath } from "../lib/policy-groups";
 import { plainName, routeSections, sectionAt } from "../lib/route-sections";
-import { useRuleManifest } from "../lib/rule-files";
+import { preloadDomainShard, useRuleManifest, withDomainShard } from "../lib/rule-files";
 import { sampleHosts } from "../lib/sample-hosts";
 import { stationAt, type StationMatch } from "../lib/route-stations";
 import { ruleTemplates, type RuleTemplateId, type RuleSelection } from "../../config/rule-templates";
@@ -31,6 +31,8 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
   });
   const { input, ruleSets, result, message, resultVersion } = state;
   const inputRef = useRef<HTMLInputElement>(null);
+  // Counts tests, edits and rule loads, so an answer that arrives after any of them is dropped.
+  const turn = useRef(0);
   const manifest = useRuleManifest();
   const flacier = state.preset === "flacier";
   // Flacier previews number their rule sets by position in the Mihomo rule list; the rule set id must also
@@ -39,7 +41,7 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
   const rule = Number.isInteger(position) ? stationAt(position)?.rules.find(item => item.position === position) : undefined;
   const station = rule && (!rule.provider || rule.provider.id === result?.ruleSetLabel) ? stationAt(position) : undefined;
 
-  // Rule bodies (the domestic list alone is ~3 MB) load on the first test, not with the page.
+  // Rule bodies load on the first test, not with the page.
   function reload(preset: RuleTemplateId, url: string, active: boolean) {
     return { preset, customUrl: url, result: null, ruleSets: [], preview: null,
       message: preset === "custom" && !url ? "填写远程规则地址后加载" : "",
@@ -51,6 +53,7 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
 
   useEffect(() => {
     const controller = new AbortController();
+    turn.current += 1;
     if (!state.request) return;
     let disposed = false;
     const timeout = window.setTimeout(() => controller.abort(), 60000);
@@ -74,7 +77,7 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
   }, [state.request]);
 
   useEffect(() => {
-    if (state.pendingTest && ruleSets.length) runTest(state.input);
+    if (state.pendingTest && ruleSets.length) void runTest(state.input);
   }, [ruleSets]);
 
   useEffect(() => {
@@ -99,8 +102,9 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
   }, []);
 
   function startTest(value: string) {
+    if (flacier) preloadDomainShard(value);
     if (ruleSets.length > 0) {
-      runTest(value);
+      void runTest(value);
       return;
     }
     if (state.preset === "custom" && !state.customUrl) {
@@ -117,12 +121,23 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
     startTest(input);
   }
 
-  function runTest(value: string) {
+  // Editing an input withdraws the answer and a test still waiting for its rules; a first load carries on with the new input.
+  function edit(patch: Partial<TesterState>) {
+    turn.current += 1;
+    update({ ...patch, result: null, pendingTest: state.pendingTest && state.loading });
+  }
+
+  async function runTest(value: string) {
+    const current = turn.current += 1;
+    update({ input: value, pendingTest: true });
     try {
+      const loaded = await withDomainShard(value, ruleSets);
+      if (current !== turn.current) return;
       // Flacier's own groups are described from the config so the result uses their display names.
       const groups = flacier ? undefined : state.preview?.groups;
-      update({ input: value, pendingTest: false, result: matchUrl(value, ruleSets, { ip: state.ip.trim(), processName: state.processName.trim(), groups }), resultVersion: resultVersion + 1, message: "" });
+      update({ input: value, pendingTest: false, result: matchUrl(value, loaded, { ip: state.ip.trim(), processName: state.processName.trim(), groups }), resultVersion: resultVersion + 1, message: "" });
     } catch (error) {
+      if (current !== turn.current) return;
       update({ input: value, pendingTest: false, result: null, message: error instanceof Error ? error.message : "请输入网址或域名" });
     }
   }
@@ -148,7 +163,7 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
               ref={inputRef}
               type="text"
               value={input}
-              onChange={(event) => update({ input: event.target.value, result: null })}
+              onChange={(event) => edit({ input: event.target.value })}
               placeholder="输入网址，看它走哪条规则"
               spellCheck="false"
               autoComplete="off"
@@ -179,8 +194,8 @@ export function RouteTester({ selection, request = null, onMatch, onShowStation 
                   {ruleTemplates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}
                 </select>
               </label>
-              <label className="field"><span>来源应用</span><input value={state.processName} onChange={event => update({ processName: event.target.value, result: null })} placeholder="不填就按浏览器访问" /></label>
-              <label className="field"><span>目标 IP</span><input value={state.ip} onChange={event => update({ ip: event.target.value, result: null })} placeholder="不填就只按域名判断" /></label>
+              <label className="field"><span>来源应用</span><input value={state.processName} onChange={event => edit({ processName: event.target.value })} placeholder="不填就按浏览器访问" /></label>
+              <label className="field"><span>目标 IP</span><input value={state.ip} onChange={event => edit({ ip: event.target.value })} placeholder="不填就只按域名判断" /></label>
               {state.preset === "custom" ? <label className="field"><span>远程规则地址</span>
                 <input type="url" value={state.customUrl} placeholder="https://example.com/rules.ini" onChange={event => update({ customUrl: event.target.value, request: null, ruleSets: [], result: null, preview: null })} />
               </label> : null}

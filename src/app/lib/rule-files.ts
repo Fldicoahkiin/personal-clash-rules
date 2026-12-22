@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { parse } from "yaml";
 
+import { domainShardUrl } from "../../config/domain-shards";
+import { createRuleSet, readHostname, type LoadedRuleSet } from "./rule-matcher";
+
 export interface RuleSetInfo {
   id: string;
   label: string;
@@ -82,6 +85,31 @@ export function loadRuleFile(path: string): Promise<RuleFile> {
     const { text, complete } = await readCapped(response, previewByteLimit);
     return parseRuleFile(path, text, complete);
   }));
+}
+
+const shardCache = new Map<string, Promise<string>>();
+
+function loadDomainShard(hostname: string): Promise<string> {
+  const path = domainShardUrl(hostname);
+  return cached(shardCache, path, () => fetchWithTimeout(path, response => response.text()));
+}
+
+/** The rule sets with the part of the sharded list that can match the host. The host stays in the browser: a request names only the part. */
+export async function withDomainShard(input: string, ruleSets: LoadedRuleSet[]): Promise<LoadedRuleSet[]> {
+  const hostname = readHostname(input);
+  const isAddress = /^[\d.]+$|:/u.test(hostname);
+  if (isAddress || !ruleSets.some(ruleSet => ruleSet.sharded)) return ruleSets;
+  const content = await loadDomainShard(hostname).catch((error: unknown) => {
+    throw new Error(`规则加载失败：${error instanceof Error ? error.message : "未知错误"}。再点一次测试重试`);
+  });
+  return ruleSets.map(ruleSet => ruleSet.sharded ? createRuleSet(ruleSet, content) : ruleSet);
+}
+
+/** Starts that read while the rest of the rules load. The test itself reports an address or a file it cannot read. */
+export function preloadDomainShard(input: string): void {
+  try {
+    loadDomainShard(readHostname(input)).catch(() => undefined);
+  } catch { /* Not an address yet. */ }
 }
 
 export async function readCapped(response: Response, limit: number): Promise<{ text: string; complete: boolean }> {

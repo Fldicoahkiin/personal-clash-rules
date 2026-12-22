@@ -6,6 +6,8 @@ export interface RuleSetDefinition {
   label: string;
   path: string;
   policy: string;
+  /** The rules are read per host, by withDomainShard. */
+  sharded?: boolean;
 }
 
 interface RuleEntry {
@@ -56,7 +58,7 @@ export function createRuleSet(
 
 export async function loadRulePreview(rulePreset: RuleTemplateId, ruleTemplateUrl: string, signal?: AbortSignal): Promise<RulePreview> {
   const response = await fetch("/api/rules/preview", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ rulePreset, ruleTemplateUrl }), signal });
+    body: JSON.stringify({ rulePreset, ruleTemplateUrl, domainShards: true }), signal });
   if (!response.ok) throw new Error(`规则方案加载失败（HTTP ${response.status}），请检查模板地址或稍后重试`);
   return await response.json() as RulePreview;
 }
@@ -126,7 +128,7 @@ function matches(hostname: string, rule: RuleEntry, context: { ip?: string; proc
   return `${rule.type} 需要客户端规则数据或上下文，网页无法确定`;
 }
 
-function readHostname(input: string): string {
+export function readHostname(input: string): string {
   const value = input.trim();
   const url = new URL(value.includes("://") ? value : `https://${value}`);
   if (!url.hostname) {
