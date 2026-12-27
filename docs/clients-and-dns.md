@@ -115,11 +115,11 @@ Rola 住宅出口在网站的[「Rola 家宽出口」](rola-residential.md)中�
 
 Claude 使用单独的 `🧠 Claude` 组，Codex／OpenAI、Gemini、Grok 和其他 AI 仍使用 `🤖 AI`。Claude 默认跟随 AI 的现有选择，也可以独立选择家宽、国家组或具体节点；不会自动切换当前设备出口。Claude 域名规则排在 Codex 进程规则之前，避免 Codex 启动的工具请求被进程规则抢先接管。旧的 Flacier 基础快照在叠加家宽时补入该组，并将 Claude 的保护域名和对应 DoH 一起交给 Claude；显式选择“只走家宽”的规则仍保持专用家宽策略。
 
-2026-10-10 核对官方网络文档后，规则覆盖 Claude 主域名及内容域名，包括认证、下载、浏览器桥接和 MCP 内容。补充用户提供的精确 CDN / 认证 / 内容地址，并加入官方列出的两个可选 Datadog 上报地址。Datadog 和 Fathom 地址属于共享服务；同一地址上的其他应用请求也会使用 Claude 组，规则无法区分 HTTPS 请求中的租户。
+Mihomo 在局域网例外之后、国内域名表之前匹配 Claude、Claude Code 和 Claude Helper。出口不支持 UDP 时拒绝该进程的 UDP 请求，避免继续匹配直连规则。更靠前的专用直连规则仍然生效。
 
-不使用 `sentry.io`、`intercom.io`、`intercomcdn.com`、`statsigapi.net` 的整站规则，也不使用 `datadog` / `sift` 关键词。未命中的配套请求仍经 `DEFAULT` 默认代理，不会因此直连；可以按实际连接日志再补具体地址。当前官方 CLI 网络列表没有列出 Statsig，不把旧示例当作当前必需依赖。
+Claude 域名表包含认证、下载、MCP 内容及 Intercom、Datadog、hCaptcha、Cloudflare 验证等共享服务。其他应用访问这些地址也会使用 Claude 组。域名规则无法区分同一主机上的不同租户。
 
-API IP 兜底独立发布为 `ai-anthropic-ip`，放在域名策略后、默认规则前；Mihomo / Surge 使用 `no-resolve`，不为了检查这条规则额外解析未知域名。使用官方入站范围 `160.79.104.0/23`、`153.61.224.0/22` 和 `2607:6bc0::/48`，不是示例中 Anthropic 对外请求的 `/21`，也不扩成整个 IPv6 `/32`。不启用 `IP-ASN,399358`，避免引入 ASN 数据库依赖以及不同客户端支持差异。Mihomo 的 IPv6 保持默认关闭，包含 IPv6 规则不代表启用 IPv6。
+`ai-anthropic-ip` 在域名策略之后兜底。Mihomo 和 Surge 使用 `no-resolve`。[官方入站范围](https://platform.claude.com/docs/en/api/ip-addresses) 为 `160.79.104.0/23`、`153.61.224.0/22` 和 `2607:6bc0::/48`。额外覆盖 Anthropic 出站段 `160.79.104.0/21`、`153.61.208.0/20` 以及 Google 共享段 `34.8.0.0/16`，可能接管其他服务的裸 IP 连接。
 
 这些变更适用于 Flacier 分流及对应覆写，不改写 ACL4SSR 或自定义模板。Shadowrocket 的「仅节点」输出不包含这些规则；配套 `.conf` 才包含分流。不会导入示例的 `CLAUDE0409 = direct` 或 `FINAL,DIRECT`，也不会操作设备上的 DNS 覆写或代理开关。
 

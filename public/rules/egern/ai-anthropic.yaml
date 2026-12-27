@@ -17,15 +17,24 @@ domain_suffix_set:
   - claudepages.dev
   - claudestudio.com
   - claudeusercontent.com
+  - intercom.io
+  - intercomcdn.com
+  - intercomassets.com
+  - intercom-messenger.com
+  - us5.datadoghq.com
+  - us.sentry.io
+  - siftscience.com
+  - hcaptcha.com
+  - challenges.cloudflare.com
+  - withpersona.com
+  - yoti.com
+  - statsigapi.net
+  - usefathom.com
 domain_set:
   - servd-anthropic-website.b-cdn.net
   - anthropic.com.cdn.cloudflare.net
   - anthropic.auth0.com
   - anthropic-com.ghost.io
-  - cdn.usefathom.com
-  - nexus-websocket-a.intercom.io
-  - api-iam.intercom.io
-  - widget.intercom.io
-  - js.intercomcdn.com
-  - http-intake.logs.us5.datadoghq.com
   - browser-intake-us5-datadoghq.com
+  - r.stripe.com
+  - fcmtoken.googleapis.com

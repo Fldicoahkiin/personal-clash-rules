@@ -65,7 +65,7 @@ describe("Clash Party override", () => {
       "+rules": string[];
     };
 
-    expect(config["+rules"].slice(0, 52)).toEqual([
+    expect(config["+rules"].slice(0, 54)).toEqual([
       "PROCESS-NAME,ToDesk,DIRECT",
       "PROCESS-NAME,ToDesk_Service,DIRECT",
       "PROCESS-NAME,ToDesk_Session,DIRECT",
@@ -95,6 +95,8 @@ describe("Clash Party override", () => {
       "IP-CIDR,120.204.111.0/24,DIRECT,no-resolve",
       "RULE-SET,private-domain,DIRECT",
       "RULE-SET,private-ip,DIRECT,no-resolve",
+      "PROCESS-NAME-REGEX,^Claude Helper|^[Cc]laude$|^[Cc]laude\\.exe$,🧠 Claude",
+      "AND,((NETWORK,UDP),(PROCESS-NAME-REGEX,^Claude Helper|^[Cc]laude$|^[Cc]laude\\.exe$)),REJECT",
       "RULE-SET,tencent-messaging,DIRECT",
       "RULE-SET,netease-music,DIRECT",
       "RULE-SET,apple-download,📥 Apple 下载",

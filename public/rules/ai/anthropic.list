@@ -20,16 +20,24 @@ DOMAIN-SUFFIX,claudepages.dev
 DOMAIN-SUFFIX,claudestudio.com
 DOMAIN-SUFFIX,claudeusercontent.com
 DOMAIN,servd-anthropic-website.b-cdn.net
-# Exact companion hosts from the supplied Claude rules; avoid shared-service suffixes.
+# Authentication and content hosts.
 DOMAIN,anthropic.com.cdn.cloudflare.net
 DOMAIN,anthropic.auth0.com
 DOMAIN,anthropic-com.ghost.io
-DOMAIN,cdn.usefathom.com
-# In-app support chat in the Claude apps (Intercom); shared hosts, so exact names only.
-DOMAIN,nexus-websocket-a.intercom.io
-DOMAIN,api-iam.intercom.io
-DOMAIN,widget.intercom.io
-DOMAIN,js.intercomcdn.com
-# Optional Claude Code telemetry; these shared intake hosts are not Claude-exclusive.
-DOMAIN,http-intake.logs.us5.datadoghq.com
+# Shared support, billing, verification and telemetry services.
+DOMAIN-SUFFIX,intercom.io
+DOMAIN-SUFFIX,intercomcdn.com
+DOMAIN-SUFFIX,intercomassets.com
+DOMAIN-SUFFIX,intercom-messenger.com
+DOMAIN-SUFFIX,us5.datadoghq.com
 DOMAIN,browser-intake-us5-datadoghq.com
+DOMAIN,r.stripe.com
+DOMAIN-SUFFIX,us.sentry.io
+DOMAIN-SUFFIX,siftscience.com
+DOMAIN,fcmtoken.googleapis.com
+DOMAIN-SUFFIX,hcaptcha.com
+DOMAIN-SUFFIX,challenges.cloudflare.com
+DOMAIN-SUFFIX,withpersona.com
+DOMAIN-SUFFIX,yoti.com
+DOMAIN-SUFFIX,statsigapi.net
+DOMAIN-SUFFIX,usefathom.com

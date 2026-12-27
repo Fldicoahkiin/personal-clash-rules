@@ -249,7 +249,7 @@ describe("Worker entrypoint", () => {
     }
   });
 
-  it("uses Anthropic inbound IPs only as a no-resolve fallback after domain policies", async () => {
+  it("uses Claude IP ranges only as a no-resolve fallback after domain policies", async () => {
     const response = await exports.default.fetch("https://example.com/api/rules/preview", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rulePreset: "flacier" }),
     });
@@ -263,12 +263,17 @@ describe("Worker entrypoint", () => {
     }
     expect(matchUrl("api.openai.com", rules, { ...context, processName: "codex" })).toMatchObject({ matched: true, policy: "AI" });
 
+    expect(matchUrl("dts.woshipm.com", rules, { ...context, processName: "Claude Helper" })).toMatchObject({ matched: true, policy: "CLAUDE" });
+    expect(matchUrl("dts.woshipm.com", rules, context)).toMatchObject({ matched: true, policy: "DIRECT" });
     for (const ip of ["160.79.104.0", "160.79.105.255"]) {
       expect(matchUrl(`https://${ip}`, rules, context), ip).toMatchObject({
         matched: true, policy: "CLAUDE", rule: "IP-CIDR,160.79.104.0/23,no-resolve",
       });
     }
-    for (const ip of ["160.79.103.255", "160.79.106.0", "160.79.111.255"]) {
+    for (const ip of ["160.79.106.0", "160.79.111.255", "153.61.208.1", "34.8.255.255"]) {
+      expect(matchUrl(`https://${ip}`, rules, context), ip).toMatchObject({ matched: true, policy: "CLAUDE" });
+    }
+    for (const ip of ["160.79.103.255", "160.79.112.0", "34.9.0.0"]) {
       expect(matchUrl(`https://${ip}`, rules, context), ip).toMatchObject({
         matched: false, policy: "DIRECT", rule: "GEOIP,CN", uncertain: expect.stringContaining("GEOIP"),
       });

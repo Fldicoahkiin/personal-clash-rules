@@ -348,7 +348,10 @@ const aiUdpRefusal = (rule: string) => {
   const [, set, , flag] = rule.split(",");
   return [`AND,((NETWORK,UDP),(RULE-SET,${set}${flag === "no-resolve" ? ",no-resolve" : ""})),REJECT`];
 };
-export const mihomoAiUdpRefusals = mihomoRules.flatMap(aiUdpRefusal);
+// Match the desktop network helper and CLI before domestic services, after LAN exceptions.
+const claudeProcesses = "PROCESS-NAME-REGEX,^Claude Helper|^[Cc]laude$|^[Cc]laude\\.exe$";
+const claudeUdpRefusal = `AND,((NETWORK,UDP),(${claudeProcesses})),REJECT`;
+export const mihomoAiUdpRefusals = [claudeUdpRefusal, ...mihomoRules.flatMap(aiUdpRefusal)];
 
 // WebRTC learns its public address from STUN servers, and a domestic one would be reached through the domestic list or
 // GEOIP,CN and answer with the home address. Browser STUN leaves through DEFAULT, the exit web pages use, so WebRTC and
@@ -386,6 +389,8 @@ export const mihomoProfileRules = [
   "PROCESS-NAME,NeteaseMusic,DIRECT",
   "PROCESS-NAME,NeteaseMusic Helper,DIRECT",
   ...mihomoStunRules,
-  ...mihomoRules.flatMap(rule => [rule, ...aiUdpRefusal(rule)]),
+  ...mihomoRules.flatMap(rule => rule === "RULE-SET,private-ip,DIRECT,no-resolve"
+    ? [rule, `${claudeProcesses},CLAUDE`, claudeUdpRefusal]
+    : [rule, ...aiUdpRefusal(rule)]),
   ...mihomoUdpFallbackRules,
 ] as const;

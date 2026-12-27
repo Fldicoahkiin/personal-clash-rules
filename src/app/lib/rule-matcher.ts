@@ -120,6 +120,9 @@ function matches(hostname: string, rule: RuleEntry, context: { ip?: string; proc
   if (rule.type === "PROCESS-NAME" || rule.type === "PROCESS-NAME-REGEX") {
     if (!context.processName) return false;
     if (rule.type === "PROCESS-NAME") return context.processName.toLowerCase() === rule.value;
+    if (rule.value === "^claude helper|^[cc]laude$|^[cc]laude\\.exe$") {
+      return /^Claude Helper|^[Cc]laude(?:\.exe)?$/u.test(context.processName);
+    }
     // Only the built-in patterns are evaluated here; arbitrary remote regexes can block the UI thread.
     if (["(?i)^codex(\\.exe)?$", "(?i)^claude(\\.exe)?$"].includes(rule.value)) {
       return context.processName.toLowerCase().replace(/\.exe$/u, "") === rule.value.slice(5).split("(")[0];

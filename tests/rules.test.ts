@@ -100,9 +100,16 @@ describe("published rule sets", { timeout: 30_000 }, () => {
       "http-intake.logs.us5.datadoghq.com",
       "browser-intake-us5-datadoghq.com",
       "cdn.usefathom.com",
+      "js.hcaptcha.com",
+      "abc.w.hcaptcha.com",
+      "challenges.cloudflare.com",
       "nexus-websocket-a.intercom.io",
       "api-iam.intercom.io",
       "widget.intercom.io",
+      "api.intercom.io",
+      "events.statsigapi.net",
+      "r.stripe.com",
+      "o1.ingest.us.sentry.io",
       "js.intercomcdn.com",
     ]) {
       expect(matchUrl(hostname, rules), hostname).toMatchObject({ matched: true, policy: "AI" });
@@ -119,8 +126,8 @@ describe("published rule sets", { timeout: 30_000 }, () => {
       "browser-intake-us3-datadoghq.com",
       "cdn.sift.com",
       "events.sentry.io",
-      "api.intercom.io",
-      "events.statsigapi.net",
+      "api.stripe.com",
+      "statsigapi.net.example.org",
       "another.auth0.com",
       "anthropic.auth0.com.example.org",
     ]) {
