@@ -1,31 +1,14 @@
-domain_set:
-  - databank.worldbank.org
-  - gitlab-assets.oss-cn-hongkong.aliyuncs.com
-  - licdn.cn.cdn20.com
-  - muse.jhu.edu
-  - rsshub.henry.wang
-  - time.hko.hk
 domain_suffix_set:
-  - jhxl.org
-  - 265.com
   - 91cy.app
   - 99thz.com
   - aa77kk.com
-  - aaplimg.com
-  - acm.org
   - acs.org
-  - adobesc.com
   - age.tv
   - agedm.app
   - agefans.com
-  - aiaa.org
   - alibabacloud.com
   - alicloud.com
-  - zenlesszonezero.com
   - amazonlumberyard.wang
-  - amd.com
-  - ams.org
-  - annualreviews.org
   - app-store.wang
   - apple-pay.wang
   - apple-store.wang
@@ -36,189 +19,157 @@ domain_suffix_set:
   - applestore.wang
   - appletv.wang
   - applewatch.wang
-  - aps.org
-  - ascelibrary.org
-  - asm.org
-  - asme.org
+  - as.mr
   - asmr.gay
-  - astm.org
   - avstar4.com
+  - bbs.naixi.net
   - beatsmusic.wang
-  - bilibili.tv
-  - biliplus.com
   - binancezh.kim
   - binancezh.link
-  - bmj.com
-  - yostar.net
-  - browserleaks.com
-  - bstatic.com
+  - c.mi.com
   - calgoncarbon-china.com
-  - cambridge.org
-  - cas.org
-  - yantaqu.com
-  - clarivate.com
-  - clashroyaleapp.com
+  - cg.play-analytics.com
+  - chinamule.com
+  - cnbetacdn.com
   - cnpmjs.org
   - ctyun.online
   - cxacg.com
-  - dandanplay.com
-  - ebscohost.com
   - eilieili.cc
-  - emerald.com
-  - engineeringvillage.com
   - facebook.wang
   - fi11.com
   - footseen.com
-  - gandi.net
+  - furrybar.com
+  - futu5.com
+  - futuau.com
+  - futuesop.com
+  - futufin.com
+  - futuhn.com
+  - futuniuniu.com
+  - futunn.com
+  - futustatic.com
+  - fututrade.com
+  - fututrustee.com
+  - galaxyappstore.com
   - genshinimpact.com
-  - xn--sgt856gbjl.cc
-  - xn--ruq8a011kt6y.xn--hxt814e
-  - gvt2-cn.com
-  - xn--kput3imi374g.xn--hxt814e
-  - xn--hxtr4rozx.xn--czr694b
-  - xn--gtvz22d.xn--hxt814e
-  - xn--gtvz22d.wang
-  - xn--gtvq61aiijy0b.xn--hxt814e
-  - xn--fiqs8sxootzz.xn--hxt814e
+  - hechaji.com
+  - hk.jiepang.com
   - honkaiimpact3.com
   - honkaistarrail.com
+  - hotcoin.com
   - hoyo.link
-  - hp-ww.com
-  - hp.com
-  - hpconnected.com
+  - hoyoverse.com
   - hpstore-china.com
   - hshsxkj.com
   - huati.cc
-  - xn--74q035i.xn--hxt814e
-  - xn--2vxsp6vi4j.com
-  - icbcmoscow.ru
-  - icevirtuallibrary.com
-  - ieee.org
   - igkbroker.com
   - ilife.wang
-  - images-amazon.com
-  - infoq.com
   - inshotapp.com
-  - xiaomiflash.com
-  - iop.org
   - ipad.wang
   - iphone.wang
   - iphoneplus.wang
   - iphoto.wang
+  - itiger.com
   - itigergrowth.com
   - itigergrowtha.com
+  - itigerup.com
   - iwork.wang
-  - jamanetwork.com
-  - java.com
+  - jhxl.org
   - joox.com
-  - jstor.org
-  - karger.com
-  - kaspersky-labs.com
   - kimi.ai
   - kuke.com
+  - laohu8.com
   - launchpad.wang
+  - lbctrl.com
+  - lbkrs.com
+  - ldplayer.net
   - like.video
   - likee.video
   - likeevideo.ru
-  - localizecdn.com
-  - loli.net
+  - liuxiaotong.com
+  - log-upload-os.hoyoverse.com
+  - longbridgeapp.com
+  - longbridgehk.com
+  - lovart.ai
   - maa.plus
   - mac.wang
   - macbook.wang
   - mangafuna.xyz
-  - worldscientific.com
-  - me.com
+  - microsoftuwp.com
   - minimax.io
   - miniso.com
+  - moomoo.com
+  - moomooequity.com
+  - moomootrustee.com
   - moonshot.ai
-  - mzstatic.com
+  - mypikpak.com
+  - mypikpak.net
   - n0vadesktop.com
-  - nature.com
-  - wiley.com
   - nike.host
   - nike.xn--hxt814e
-  - oecd-ilibrary.org
+  - nikke-de.com
+  - nikke-en.com
+  - nikke-fr.com
+  - nikke-jp.com
+  - nikke-kr.com
+  - nikke-sea.com
   - okaapps.com
+  - oklink.com
   - omobi.cc
-  - oracle.com
-  - osapublishing.org
-  - oup.com
-  - ovid.com
-  - oxfordartonline.com
-  - oxfordbibliographies.com
-  - oxfordmusiconline.com
+  - opus-gaming.com
+  - oversea.istarshine.com
   - picacgp.com
   - pikpak.me
   - pikpakdrive.com
-  - westlaw.com
-  - pnas.org
   - pokemon-unitepgame.com
-  - proquest.com
+  - powercx.com
   - prts.plus
-  - qiao-cn.com
   - qoder.com
   - quantil.com
   - qwen.ai
   - qwenlm.ai
-  - rarbg.to
-  - webofknowledge.com
-  - rsc.org
-  - sagepub.com
+  - ru.ccb.com
   - sci-hub.ee
-  - sciencedirect.com
-  - scopus.com
-  - siam.org
+  - shortconn.im.qcloud.com
   - sifangclub.com
-  - sony.com
-  - sonyentertainmentnetwork.com
-  - spiedigitallibrary.org
-  - springer.com
-  - springerlink.com
-  - supercell.com
-  - tandfonline.com
+  - steam.apac.qtlglb.com
+  - steam.eca.qtlglb.com
+  - steam.naeu.qtlglb.com
+  - steam.ru.qtlglb.com
   - tantaly.com
-  - thzu.cc
+  - tigerbbs.com
+  - tigerbrokers.com
+  - tigerbrokers.net
+  - tigerfintech.com
+  - tik-tokapi.com
   - tiktokrow-cdn.com
   - touchid.wang
-  - trellocdn.com
-  - udacity.com
-  - un.org
-  - ru.ccb.com
-  - hk.chinamobile.com
-  - cg.play-analytics.com
-  - c.mi.com
-  - bx.in.th
-  - alibabacloud.com.tw
-  - alibabacloud.com.sg
-  - alibabacloud.com.my
-  - alibabacloud.com.hk
-  - alibabacloud.com.au
-  - alibabacloud.co.in
-  - steam.ru.qtlglb.com
-  - steam.naeu.qtlglb.com
-  - steam.eca.qtlglb.com
-  - steam.apac.qtlglb.com
-  - shortconn.im.qcloud.com
-  - abercrombie.com
-  - aip.org
-  - akamai.com
+  - tw.jiepang.com
+  - wbrks.com
+  - webnovel.com
+  - xiaohu8.com
+  - xn--2vxsp6vi4j.com
+  - xn--74q035i.xn--hxt814e
+  - xn--fiqs8sxootzz.xn--hxt814e
+  - xn--gtvq61aiijy0b.xn--hxt814e
+  - xn--gtvz22d.wang
+  - xn--gtvz22d.xn--hxt814e
+  - xn--hxtr4rozx.xn--czr694b
+  - xn--kput3imi374g.xn--hxt814e
+  - xn--ruq8a011kt6y.xn--hxt814e
+  - xn--sgt856gbjl.cc
+  - yantaqu.com
+  - yostar.net
+  - zenlesszonezero.com
+  - zhijianfengyi.com
   - analog.com
-  - beatsbydre.com
-  - blackberry.com
   - ford.com
-  - garmin.com
-  - hollisterco.com
-  - imf.org
-  - jhu.edu
-  - libguides.com
-  - mpg.de
-  - nba.com
   - r.bing.com
   - razersynapse.com
-  - razerzone.com
   - th.bing.com
-  - volvocars.com
-  - weather.com
-  - worldbank.org
   - www.redhat.com
   - www.st.com
+domain_set:
+  - gitlab-assets.oss-cn-hongkong.aliyuncs.com
+  - licdn.cn.cdn20.com
+  - rsshub.henry.wang
+  - time.hko.hk
