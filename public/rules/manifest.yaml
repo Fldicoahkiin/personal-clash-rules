@@ -103,6 +103,10 @@ ruleSets:
     label: Steam
     policy: STEAM
     path: rules/gaming/steam.list
+  - id: epic
+    label: Epic
+    policy: EPIC
+    path: rules/gaming/epic.list
   - id: discord
     label: Discord
     policy: DISCORD

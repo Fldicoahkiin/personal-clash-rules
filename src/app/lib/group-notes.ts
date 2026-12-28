@@ -61,6 +61,7 @@ export const groupNotes: Record<string, GroupNote> = {
   },
   "STEAM-ONLINE": { purpose: "Steam 聊天、连通性检测、匹配与中继服务。" },
   STEAM: { purpose: "Steam 商店、社区与账户。" },
+  EPIC: { purpose: "Epic 账号、商店与启动器，以及虚幻引擎、Fab、Sketchfab 和 ArtStation。" },
   DISCORD: { purpose: "Discord 应用、附件、媒体与语音。" },
   DEV: { purpose: "代码托管、软件包仓库、容器镜像与常用开发者网站。" },
   ANIGAMER: {

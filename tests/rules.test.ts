@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-import { createRuleSet, matchUrl } from "../src/app/lib/rule-matcher";
+import { createRuleSet, matchUrl, type RuleSetDefinition } from "../src/app/lib/rule-matcher";
 import { mihomoRuleProviders, mihomoRules } from "../src/config/mihomo-policy";
 
 const root = resolve(import.meta.dirname, "..");
@@ -170,6 +170,22 @@ describe("published rule sets", { timeout: 30_000 }, () => {
     expect(bilibili).toContain("DOMAIN-SUFFIX,bilibili.com");
     expect(anigamer).toContain("DOMAIN-SUFFIX,gamer.com.tw");
     expect(discord).toContain("DOMAIN-SUFFIX,discord.com");
+  });
+
+  it("sends Epic accounts, stores and its sibling sites to the Epic group and leaves its domestic mirrors direct", async () => {
+    const manifest = parse(await read("public/rules/manifest.yaml")) as { ruleSets: RuleSetDefinition[] };
+    const order = mihomoRules.filter(rule => rule.startsWith("RULE-SET,") && !rule.includes("-ip,")).map(rule => rule.split(",")[1]);
+    const rules = await Promise.all(order.map(async id => {
+      const definition = manifest.ruleSets.find(entry => entry.id === id)!;
+      return createRuleSet(definition, await read(`public/${definition.path}`));
+    }));
+
+    for (const host of ["www.epicgames.com", "tracking.epicgames.com", "static-assets-prod.unrealengine.com", "epicgames-download1.akamaized.net", "sketchfab.com", "media.sketchfab.com", "www.fab.com", "www.artstation.com"]) {
+      expect(matchUrl(host, rules), host).toMatchObject({ matched: true, policy: "EPIC" });
+    }
+    expect(matchUrl("epicgames-download1-1251447533.file.myqcloud.com", rules)).toMatchObject({ matched: true, policy: "DIRECT" });
+    expect(matchUrl("store.steampowered.com", rules)).toMatchObject({ policy: "STEAM" });
+    expect(matchUrl("epicgames.com.example.org", rules).matched).toBe(false);
   });
 
   it("splits Apple into account, iCloud, media, intelligence, download and system lists", async () => {

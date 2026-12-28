@@ -569,6 +569,24 @@ proxy-groups:
     include-all: true
     exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
+  - name: 🎮 Epic
+    type: select
+    proxies:
+      - GLOBAL
+      - ♻️ 自动选择
+      - 🇺🇸 美国固定 IP
+      - 🇺🇸 美国
+      - 🇯🇵 日本
+      - 🇸🇬 新加坡
+      - 🇭🇰 香港
+      - 🇨🇳 台湾
+      - 🇰🇷 韩国
+      - 🇪🇺 欧洲
+      - DIRECT
+      - 🇺🇸 美国固定 IP
+    include-all: true
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    empty-fallback: REJECT
   - name: 💬 Discord
     type: select
     proxies:
@@ -981,6 +999,13 @@ rule-providers:
     url: https://rules.flacier.com/rules/gaming/steam-online.list
     path: ./ruleset/personal/steam-online.list
     interval: 86400
+  epic:
+    type: http
+    behavior: classical
+    format: text
+    url: https://rules.flacier.com/rules/gaming/epic.list
+    path: ./ruleset/personal/epic.list
+    interval: 86400
   discord:
     type: http
     behavior: classical
@@ -1212,6 +1237,7 @@ rules:
   - AND,((NETWORK,UDP),(RULE-SET,ai-general)),REJECT
   - RULE-SET,steam-online,🕹️ Steam 联机
   - RULE-SET,steam,🎮 Steam
+  - RULE-SET,epic,🎮 Epic
   - RULE-SET,discord,💬 Discord
   - RULE-SET,developer,🛠️ 开发服务
   - RULE-SET,anigamer,📺 巴哈姆特
@@ -1380,6 +1406,7 @@ RULE-SET,https://rules.flacier.com/rules/ai/coding.list,PROXY
 RULE-SET,https://rules.flacier.com/rules/ai/general.list,PROXY
 RULE-SET,https://rules.flacier.com/rules/gaming/steam-online.list,PROXY
 RULE-SET,https://rules.flacier.com/rules/gaming/steam.list,PROXY
+RULE-SET,https://rules.flacier.com/rules/gaming/epic.list,PROXY
 RULE-SET,https://rules.flacier.com/rules/messaging/discord.list,PROXY
 RULE-SET,https://rules.flacier.com/rules/developer/developer.list,PROXY
 RULE-SET,https://rules.flacier.com/rules/media/anigamer.list,PROXY

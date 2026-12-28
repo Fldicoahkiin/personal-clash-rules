@@ -22,6 +22,7 @@ const publishedRuleFiles = {
   steam: "gaming/steam.list",
   "steam-download": "gaming/steam-download.list",
   "steam-online": "gaming/steam-online.list",
+  epic: "gaming/epic.list",
   discord: "messaging/discord.list",
   developer: "developer/developer.list",
   media: "media/media.list",
@@ -68,7 +69,7 @@ export const mihomoPolicyDisplayNames: Record<string, string> = {
   GLOBAL: "GLOBAL", AUTO: "♻️ 自动选择", AI: "🤖 AI", CLAUDE: "🧠 Claude", APPLE: "🍎 Apple",
   ICLOUD: "☁️ iCloud", "APPLE-MEDIA": "🎧 Apple 媒体", "APPLE-INTELLIGENCE": "✨ Apple 智能",
   "APPLE-DOWNLOAD": "📥 Apple 下载", "APPLE-SYSTEM": "⚙️ Apple 系统",
-  STEAM: "🎮 Steam", "STEAM-DOWNLOAD": "📥 Steam 下载", "STEAM-ONLINE": "🕹️ Steam 联机",
+  STEAM: "🎮 Steam", "STEAM-DOWNLOAD": "📥 Steam 下载", "STEAM-ONLINE": "🕹️ Steam 联机", EPIC: "🎮 Epic",
   DISCORD: "💬 Discord", DEV: "🛠️ 开发服务", MEDIA: "🎬 流媒体", BILIBILI: "📺 哔哩哔哩",
   ANIGAMER: "📺 巴哈姆特", DEFAULT: "🐟 未匹配流量",
   TELEGRAM: "✈️ Telegram", X: "💬 X", REDDIT: "🗨️ Reddit", INSTAGRAM: "📷 Instagram",
@@ -167,7 +168,7 @@ export const FIXED_IP_GROUP = "🇺🇸 美国固定 IP";
 
 export const businessProxyGroupNames = [
   "AI", "CLAUDE", "APPLE", "ICLOUD", "APPLE-MEDIA", "APPLE-INTELLIGENCE", "APPLE-DOWNLOAD", "APPLE-SYSTEM",
-  "STEAM", "STEAM-DOWNLOAD", "STEAM-ONLINE", "DISCORD",
+  "STEAM", "STEAM-DOWNLOAD", "STEAM-ONLINE", "EPIC", "DISCORD",
   "DEV", "MEDIA", "BILIBILI", "ANIGAMER", "TELEGRAM", "X", "REDDIT", "INSTAGRAM",
   "FACEBOOK", "LINKEDIN", "TIKTOK", "DEFAULT",
 ] as const;
@@ -253,6 +254,7 @@ export const mihomoProxyGroups = [
   businessGroup("STEAM", "steam"),
   businessGroup("STEAM-DOWNLOAD", "download"),
   businessGroup("STEAM-ONLINE", "game"),
+  businessGroup("EPIC", "game"),
   businessGroup("DISCORD", "chat"),
   businessGroup("DEV", "code"),
   businessGroup("MEDIA", "play"),
@@ -315,6 +317,7 @@ export const mihomoRules = [
   "RULE-SET,ai-general,AI",
   "RULE-SET,steam-online,STEAM-ONLINE",
   "RULE-SET,steam,STEAM",
+  "RULE-SET,epic,EPIC",
   "RULE-SET,discord,DISCORD",
   "RULE-SET,developer,DEV",
   "RULE-SET,anigamer,ANIGAMER",

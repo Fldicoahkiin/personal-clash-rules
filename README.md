@@ -18,7 +18,7 @@
 - 继承独立的原订阅 DNS，或配置节点引导 DNS 与代理 DoH；Mihomo IPv6 默认关闭
 - CF、本地及自定义 Flacier 后端；ACL4SSR 和自定义远程规则模板
 - BrowserLeaks、IPv6、Cloudflare 网络检测入口
-- AI、Apple、Steam、Discord、Bilibili、AniGamer 等分流规则
+- AI、Apple、Steam、Epic、Discord、Bilibili、AniGamer 等分流规则
 - 按 Flacier、ACL4SSR 或自定义模板测试规则；缺少 IP、进程或地理规则数据时明确提示无法确定
 - 规则格式转换；页脚构建时间、版本时间与提交 hash
 

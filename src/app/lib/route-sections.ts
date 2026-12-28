@@ -10,7 +10,7 @@ const sectionAnchors = [
   { id: "apple", name: "Apple", anchor: "RULE-SET,apple-download,", note: "系统更新和 App 下载直连；Apple 账号、iCloud、媒体和 Apple 智能走代理。" },
   { id: "domestic", name: "国内与例外", anchor: "RULE-SET,steam-download,", note: "Steam 下载和哔哩哔哩各自成组；IP 查询这类例外走代理；其余国内网站直连。" },
   { id: "ai", name: "AI", anchor: "PROCESS-NAME-REGEX,(?i)^claude", note: "Claude 单独一组，其他 AI 服务一组。出口带不动 UDP 时拦下，连接退回 TCP，不会换出口。" },
-  { id: "services", name: "常用服务", anchor: "RULE-SET,steam-online,", note: "Steam、Discord、开发工具、巴哈姆特、流媒体和社交网站，各走各的分组。" },
+  { id: "services", name: "常用服务", anchor: "RULE-SET,steam-online,", note: "Steam、Epic、Discord、开发工具、巴哈姆特、流媒体和社交网站，各走各的分组。" },
   { id: "anthropic-ip", name: "Anthropic IP", anchor: "RULE-SET,ai-anthropic-ip,", note: "直接用 IP 地址连 Anthropic 的流量，不经过域名。" },
   { id: "china-ip", name: "国内 IP", anchor: "GEOIP,CN,", note: "前面都没认出来、但目标是国内 IP 的流量直连。" },
   { id: "rest", name: "其余流量", anchor: "MATCH,", note: "规则里没有的网站都走代理，不会悄悄直连。" },
