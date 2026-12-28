@@ -90,6 +90,13 @@ rule-providers:
     url: https://rules.flacier.com/rules/apple/intelligence.list
     path: ./ruleset/personal/apple-intelligence.list
     interval: 86400
+  captcha:
+    type: http
+    behavior: classical
+    format: text
+    url: https://rules.flacier.com/rules/verification/captcha.list
+    path: ./ruleset/personal/captcha.list
+    interval: 86400
   ai-openai:
     type: http
     behavior: classical
@@ -353,6 +360,24 @@ rule-providers:
     type: select
     proxies:
       - 🤖 AI
+      - GLOBAL
+      - ♻️ 自动选择
+      - 🇺🇸 美国固定 IP
+      - 🇺🇸 美国
+      - 🇯🇵 日本
+      - 🇸🇬 新加坡
+      - 🇭🇰 香港
+      - 🇨🇳 台湾
+      - 🇰🇷 韩国
+      - 🇪🇺 欧洲
+      - DIRECT
+    include-all: true
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)
+    empty-fallback: REJECT
+  - name: 🧩 人机验证
+    type: select
+    proxies:
+      - 🧠 Claude
       - GLOBAL
       - ♻️ 自动选择
       - 🇺🇸 美国固定 IP
@@ -808,6 +833,8 @@ rule-providers:
   - AND,((NETWORK,UDP),(RULE-SET,china-exceptions)),REJECT
   - RULE-SET,china-domains,DIRECT
   - PROCESS-NAME-REGEX,(?i)^claude(\.exe)?$,🧠 Claude
+  - RULE-SET,captcha,🧩 人机验证
+  - AND,((NETWORK,UDP),(RULE-SET,captcha)),REJECT
   - RULE-SET,ai-anthropic,🧠 Claude
   - AND,((NETWORK,UDP),(RULE-SET,ai-anthropic)),REJECT
   - PROCESS-NAME-REGEX,(?i)^codex(\.exe)?$,🤖 AI

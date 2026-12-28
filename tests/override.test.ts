@@ -65,7 +65,7 @@ describe("Clash Party override", () => {
       "+rules": string[];
     };
 
-    expect(config["+rules"].slice(0, 54)).toEqual([
+    expect(config["+rules"].slice(0, 56)).toEqual([
       "PROCESS-NAME,ToDesk,DIRECT",
       "PROCESS-NAME,ToDesk_Service,DIRECT",
       "PROCESS-NAME,ToDesk_Session,DIRECT",
@@ -113,6 +113,8 @@ describe("Clash Party override", () => {
       "AND,((NETWORK,UDP),(RULE-SET,china-exceptions)),REJECT",
       "RULE-SET,china-domains,DIRECT",
       "PROCESS-NAME-REGEX,(?i)^claude(\\.exe)?$,🧠 Claude",
+      "RULE-SET,captcha,🧩 人机验证",
+      "AND,((NETWORK,UDP),(RULE-SET,captcha)),REJECT",
       "RULE-SET,ai-anthropic,🧠 Claude",
       "AND,((NETWORK,UDP),(RULE-SET,ai-anthropic)),REJECT",
       "PROCESS-NAME-REGEX,(?i)^codex(\\.exe)?$,🤖 AI",
@@ -181,6 +183,7 @@ describe("Clash Party override", () => {
     expect(groups.get("🕹️ Steam 联机")?.proxies?.[0]).toBe("GLOBAL");
     expect(groups.get("📺 哔哩哔哩")?.proxies?.[0]).toBe("DIRECT");
     expect(groups.get("📺 巴哈姆特")?.proxies?.[0]).toBe("🇨🇳 台湾");
+    expect(groups.get("🧩 人机验证")?.proxies?.[0]).toBe("🧠 Claude");
     expect(groups.get("💬 Discord")?.proxies).toContain("GLOBAL");
     expect(groups.get("🍎 Apple")?.proxies).toEqual(groups.get("🤖 AI")?.proxies);
   });

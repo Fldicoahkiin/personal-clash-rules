@@ -63,6 +63,10 @@ ruleSets:
     label: Siri、地图与 Apple 智能
     policy: APPLE-INTELLIGENCE
     path: rules/apple/intelligence.list
+  - id: captcha
+    label: 人机验证
+    policy: CAPTCHA
+    path: rules/verification/captcha.list
   - id: ai-openai
     label: OpenAI
     policy: AI

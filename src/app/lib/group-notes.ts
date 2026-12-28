@@ -55,6 +55,11 @@ export const groupNotes: Record<string, GroupNote> = {
     defaultReason: `默认跟随「${mihomoPolicyDisplayNames.AI}」，与其他 AI 服务用同一个出口；需要时可单独给 Claude 选节点。`,
     orderNote: "API 地址按 IP 匹配且不解析域名，放在所有域名规则之后，只兜底直接连 IP 的请求。",
   },
+  CAPTCHA: {
+    purpose: "hCaptcha 与 Cloudflare 的人机验证，很多网站登录时共用。",
+    defaultReason: `默认跟随「${mihomoPolicyDisplayNames.CLAUDE}」，在浏览器里登录 Claude 时出口一致。登录其他网站卡在验证时，让这一组和那个网站使用同一个节点。`,
+    orderNote: "排在 Claude 域名规则之前，因为那份列表也包含这两个域名。Claude 应用和 Claude Code 按进程匹配，更靠前，不受这一组影响。",
+  },
   AI: {
     purpose: "OpenAI、Grok、Gemini、AI 编程工具和其他 AI 服务，以及 Codex 进程。",
     defaultReason: "默认跟随 GLOBAL。登录会话需要稳定出口时，把这一组固定到某个地区或节点，不要留在自动选择，自动测速会换节点。",

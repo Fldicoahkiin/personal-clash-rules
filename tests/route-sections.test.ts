@@ -23,7 +23,7 @@ describe("route sections", () => {
     expect(byId.process.exits).toEqual([]);
     expect(byId.apple.modes).toEqual(["直连", "代理"]);
     expect(byId.ai.modes).toEqual(["代理"]);
-    expect(sectionExit(byId.ai)).toBe("Claude、AI");
+    expect(byId.ai.exits).toEqual(["Claude", "人机验证", "AI"]);
     expect(sectionExit(byId["anthropic-ip"])).toBe("Claude");
     // The automatic group only takes UDP, so a web request that matches nothing never leaves through it.
     expect(sectionExit(byId.rest)).toBe("未匹配流量");

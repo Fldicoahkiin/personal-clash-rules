@@ -1,0 +1,3 @@
+# Human verification widgets shared by many sites: hCaptcha and Cloudflare Turnstile
+DOMAIN-SUFFIX,hcaptcha.com
+DOMAIN-SUFFIX,challenges.cloudflare.com

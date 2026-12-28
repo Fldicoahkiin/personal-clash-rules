@@ -12,6 +12,7 @@ const publishedRuleFiles = {
   "apple-icloud": "apple/icloud.list",
   "apple-media": "apple/media.list",
   "apple-intelligence": "apple/intelligence.list",
+  captcha: "verification/captcha.list",
   "ai-openai": "ai/openai.list",
   "ai-anthropic": "ai/anthropic.list",
   "ai-anthropic-ip": "ai/anthropic-ip.list",
@@ -66,7 +67,7 @@ export const mihomoProfileRuleProviders = {
 
 export const metadataFilter = "(?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)";
 export const mihomoPolicyDisplayNames: Record<string, string> = {
-  GLOBAL: "GLOBAL", AUTO: "♻️ 自动选择", AI: "🤖 AI", CLAUDE: "🧠 Claude", APPLE: "🍎 Apple",
+  GLOBAL: "GLOBAL", AUTO: "♻️ 自动选择", AI: "🤖 AI", CLAUDE: "🧠 Claude", CAPTCHA: "🧩 人机验证", APPLE: "🍎 Apple",
   ICLOUD: "☁️ iCloud", "APPLE-MEDIA": "🎧 Apple 媒体", "APPLE-INTELLIGENCE": "✨ Apple 智能",
   "APPLE-DOWNLOAD": "📥 Apple 下载", "APPLE-SYSTEM": "⚙️ Apple 系统",
   STEAM: "🎮 Steam", "STEAM-DOWNLOAD": "📥 Steam 下载", "STEAM-ONLINE": "🕹️ Steam 联机", EPIC: "🎮 Epic",
@@ -167,7 +168,7 @@ function countryGroup(name: string, filter: string) {
 export const FIXED_IP_GROUP = "🇺🇸 美国固定 IP";
 
 export const businessProxyGroupNames = [
-  "AI", "CLAUDE", "APPLE", "ICLOUD", "APPLE-MEDIA", "APPLE-INTELLIGENCE", "APPLE-DOWNLOAD", "APPLE-SYSTEM",
+  "AI", "CLAUDE", "CAPTCHA", "APPLE", "ICLOUD", "APPLE-MEDIA", "APPLE-INTELLIGENCE", "APPLE-DOWNLOAD", "APPLE-SYSTEM",
   "STEAM", "STEAM-DOWNLOAD", "STEAM-ONLINE", "EPIC", "DISCORD",
   "DEV", "MEDIA", "BILIBILI", "ANIGAMER", "TELEGRAM", "X", "REDDIT", "INSTAGRAM",
   "FACEBOOK", "LINKEDIN", "TIKTOK", "DEFAULT",
@@ -245,6 +246,7 @@ export const mihomoProxyGroups = [
   ),
   businessGroup("AI", "ai"),
   businessGroup("CLAUDE", "ai", "AI"),
+  businessGroup("CAPTCHA", "route", "CLAUDE"),
   businessGroup("APPLE", "apple"),
   businessGroup("ICLOUD", "apple"),
   businessGroup("APPLE-MEDIA", "play"),
@@ -308,6 +310,8 @@ export const mihomoRules = [
   "RULE-SET,china-exceptions,DEFAULT",
   "RULE-SET,china-domains,DIRECT",
   "PROCESS-NAME-REGEX,(?i)^claude(\\.exe)?$,CLAUDE",
+  // The Claude list also holds these hosts; its processes are matched above, so this covers browsers and other apps.
+  "RULE-SET,captcha,CAPTCHA",
   "RULE-SET,ai-anthropic,CLAUDE",
   "PROCESS-NAME-REGEX,(?i)^codex(\\.exe)?$,AI",
   "RULE-SET,ai-openai,AI",
@@ -347,7 +351,7 @@ export const mihomoUdpFallbackRules = [
 // QUIC falls back to TCP on the service's own exit. The exceptions to the domestic list need the same refusal, since the
 // next rule that matches them is the domestic list itself.
 const aiUdpRefusal = (rule: string) => {
-  if (!/^RULE-SET,(?:[^,]+,(?:AI|CLAUDE)|china-(?:ip-lookup|exceptions),DEFAULT)(?:,|$)/u.test(rule)) return [];
+  if (!/^RULE-SET,(?:[^,]+,(?:AI|CLAUDE|CAPTCHA)|china-(?:ip-lookup|exceptions),DEFAULT)(?:,|$)/u.test(rule)) return [];
   const [, set, , flag] = rule.split(",");
   return [`AND,((NETWORK,UDP),(RULE-SET,${set}${flag === "no-resolve" ? ",no-resolve" : ""})),REJECT`];
 };

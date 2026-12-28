@@ -13,9 +13,9 @@ describe("business policy choices", () => {
       const group = mihomoProxyGroups.find(group => group.name === name);
       expect(group, name).toMatchObject({ "include-all": true });
       expect(group, name).not.toHaveProperty("exclude-type");
-      expect(new Set(group?.proxies), name).toEqual(new Set(name === "CLAUDE" ? ["AI", ...eligible] : eligible));
+      expect(new Set(group?.proxies), name).toEqual(new Set(name === "CLAUDE" ? ["AI", ...eligible] : name === "CAPTCHA" ? ["CLAUDE", ...eligible] : eligible));
       expect(group?.["exclude-filter"], name).toContain("剩余");
-      const initial: Record<string, string> = { CLAUDE: "AI", ANIGAMER: "🇨🇳 台湾", BILIBILI: "DIRECT", "APPLE-DOWNLOAD": "DIRECT", "APPLE-SYSTEM": "DIRECT" };
+      const initial: Record<string, string> = { CLAUDE: "AI", CAPTCHA: "CLAUDE", ANIGAMER: "🇨🇳 台湾", BILIBILI: "DIRECT", "APPLE-DOWNLOAD": "DIRECT", "APPLE-SYSTEM": "DIRECT" };
       expect(group?.proxies?.[0], name).toBe(initial[name] ?? "GLOBAL");
     }
     const byName = new Map(mihomoProxyGroups.map(group => [group.name, group]));
@@ -89,6 +89,14 @@ describe("describePolicyRoute", () => {
     expect(describePolicyRoute("AI")).toEqual({
       mode: "代理",
       route: "🤖 AI → GLOBAL",
+      target: "PROXY",
+    });
+  });
+
+  it("sends human verification out of the Claude exit until another one is chosen", () => {
+    expect(describePolicyRoute("CAPTCHA")).toEqual({
+      mode: "代理",
+      route: "🧩 人机验证 → 🧠 Claude → 🤖 AI → GLOBAL",
       target: "PROXY",
     });
   });

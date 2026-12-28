@@ -407,6 +407,25 @@ proxy-groups:
     include-all: true
     exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
     empty-fallback: REJECT
+  - name: 🧩 人机验证
+    type: select
+    proxies:
+      - 🧠 Claude
+      - GLOBAL
+      - ♻️ 自动选择
+      - 🇺🇸 美国固定 IP
+      - 🇺🇸 美国
+      - 🇯🇵 日本
+      - 🇸🇬 新加坡
+      - 🇭🇰 香港
+      - 🇨🇳 台湾
+      - 🇰🇷 韩国
+      - 🇪🇺 欧洲
+      - DIRECT
+      - 🇺🇸 美国固定 IP
+    include-all: true
+    exclude-filter: (?i)(剩余|流量|到期|过期|官网|客服|订阅|Expire|Traffic)|^\\[Rola\\] 美国 · 203\\.0\\.113\\.10$|^\\[Rola\\] 美国 Las Vegas · 198\\.51\\.100\\.11$|^\\[DigitalOcean\\] 美国 San Francisco · 192\\.0\\.2\\.50$
+    empty-fallback: REJECT
   - name: 🍎 Apple
     type: select
     proxies:
@@ -929,6 +948,13 @@ rule-providers:
     url: https://rules.flacier.com/rules/apple/intelligence.list
     path: ./ruleset/personal/apple-intelligence.list
     interval: 86400
+  captcha:
+    type: http
+    behavior: classical
+    format: text
+    url: https://rules.flacier.com/rules/verification/captcha.list
+    path: ./ruleset/personal/captcha.list
+    interval: 86400
   ai-openai:
     type: http
     behavior: classical
@@ -1221,6 +1247,8 @@ rules:
   - RULE-SET,china-exceptions,🐟 未匹配流量
   - AND,((NETWORK,UDP),(RULE-SET,china-exceptions)),REJECT
   - RULE-SET,china-domains,DIRECT
+  - RULE-SET,captcha,🧩 人机验证
+  - AND,((NETWORK,UDP),(RULE-SET,captcha)),REJECT
   - PROCESS-NAME-REGEX,(?i)^claude(\\.exe)?$,🧠 Claude
   - RULE-SET,ai-anthropic,🧠 Claude
   - AND,((NETWORK,UDP),(RULE-SET,ai-anthropic)),REJECT
@@ -1398,6 +1426,7 @@ RULE-SET,https://rules.flacier.com/rules/media/bilibili.list,DIRECT
 RULE-SET,https://rules.flacier.com/rules/direct/china-ip-lookup.list,PROXY
 RULE-SET,https://rules.flacier.com/rules/direct/china-exceptions.list,PROXY
 RULE-SET,https://rules.flacier.com/rules/direct/china-domains.list,DIRECT
+RULE-SET,https://rules.flacier.com/rules/verification/captcha.list,PROXY
 RULE-SET,https://rules.flacier.com/rules/ai/anthropic.list,PROXY
 RULE-SET,https://rules.flacier.com/rules/ai/openai.list,PROXY
 RULE-SET,https://rules.flacier.com/rules/ai/xai.list,PROXY

@@ -119,6 +119,8 @@ Mihomo 在局域网例外之后、国内域名表之前匹配 Claude、Claude Co
 
 Claude 域名表包含认证、下载、MCP 内容及 Intercom、Datadog、hCaptcha、Cloudflare 验证等共享服务。其他应用访问这些地址也会使用 Claude 组。域名规则无法区分同一主机上的不同租户。
 
+hCaptcha 和 Cloudflare 验证先由 `🧩 人机验证` 组匹配，默认跟随 Claude。登录 Epic 等网站卡在验证时，让这一组和该网站的组使用同一个节点，登录后改回 `🧠 Claude`。Claude 应用和 Claude Code 按进程匹配，不受影响。
+
 `ai-anthropic-ip` 在域名策略之后兜底。Mihomo 和 Surge 使用 `no-resolve`。[官方入站范围](https://platform.claude.com/docs/en/api/ip-addresses) 为 `160.79.104.0/23`、`153.61.224.0/22` 和 `2607:6bc0::/48`。额外覆盖 Anthropic 出站段 `160.79.104.0/21`、`153.61.208.0/20` 以及 Google 共享段 `34.8.0.0/16`，可能接管其他服务的裸 IP 连接。
 
 这些变更适用于 Flacier 分流及对应覆写，不改写 ACL4SSR 或自定义模板。Shadowrocket 的「仅节点」输出不包含这些规则；配套 `.conf` 才包含分流。不会导入示例的 `CLAUDE0409 = direct` 或 `FINAL,DIRECT`，也不会操作设备上的 DNS 覆写或代理开关。

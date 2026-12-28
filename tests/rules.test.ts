@@ -172,7 +172,7 @@ describe("published rule sets", { timeout: 30_000 }, () => {
     expect(discord).toContain("DOMAIN-SUFFIX,discord.com");
   });
 
-  it("sends Epic accounts, stores and its sibling sites to the Epic group and leaves its domestic mirrors direct", async () => {
+  it("sends Epic sites and shared human verification to their own groups and leaves the domestic Epic mirrors direct", async () => {
     const manifest = parse(await read("public/rules/manifest.yaml")) as { ruleSets: RuleSetDefinition[] };
     const order = mihomoRules.filter(rule => rule.startsWith("RULE-SET,") && !rule.includes("-ip,")).map(rule => rule.split(",")[1]);
     const rules = await Promise.all(order.map(async id => {
@@ -186,6 +186,10 @@ describe("published rule sets", { timeout: 30_000 }, () => {
     expect(matchUrl("epicgames-download1-1251447533.file.myqcloud.com", rules)).toMatchObject({ matched: true, policy: "DIRECT" });
     expect(matchUrl("store.steampowered.com", rules)).toMatchObject({ policy: "STEAM" });
     expect(matchUrl("epicgames.com.example.org", rules).matched).toBe(false);
+    for (const host of ["js.hcaptcha.com", "abc.w.hcaptcha.com", "challenges.cloudflare.com"]) {
+      expect(matchUrl(host, rules), host).toMatchObject({ matched: true, policy: "CAPTCHA" });
+    }
+    expect(matchUrl("claude.ai", rules)).toMatchObject({ policy: "CLAUDE" });
   });
 
   it("splits Apple into account, iCloud, media, intelligence, download and system lists", async () => {
